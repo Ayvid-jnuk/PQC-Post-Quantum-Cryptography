@@ -2,7 +2,7 @@
 
 - **Status:** initial working threat model (pre-alpha), not independently reviewed
 - **Last reviewed:** 2026-12-30
-- **Scope:** the ACE workspace as it exists in the foundation, plus threats that
+- **Scope:** the PQC workspace as it exists in the foundation, plus threats that
   the broader adaptive-orchestration scope must address in future design
 - **Related:** [architecture.md](architecture.md),
   [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md),
@@ -10,8 +10,8 @@
 
 ## Read this first
 
-ACE currently implements **metadata selection, a minimal deterministic temporal
-coordination layer (`ace-time`), metadata-only key state, and deterministic
+PQC currently implements **metadata selection, a minimal deterministic temporal
+coordination layer (`pqc-time`), metadata-only key state, and deterministic
 selection/temporal simulation with structured traces**. It does not orchestrate
 multi-step operations, manage sessions, encrypt, authenticate, sign, exchange
 keys, generate keys, or store secret material. Temporal evaluation covers
@@ -20,8 +20,9 @@ time/rollback/drift/schedule checks, not authenticated time or lifecycle/session
 deadlines. Therefore:
 
 - There is **no runtime data-protection security claim** to evaluate yet.
-- The threats below describe what a future adaptive cryptographic engine must
-  address and what the foundation already does or does not do about each one.
+- The threats below describe what a future adaptive cryptographic
+  orchestration system must address and what the foundation already does or
+  does not do about each one.
 - "Foundation posture" entries are engineering measures, not proofs of
   security. Nothing here has been validated by an independent reviewer.
 - Threats marked future-facing cover the broader capability model from
@@ -74,7 +75,7 @@ orchestration execution, persistent backend, or key-custody feature is added.
 [Caller application / operator]
    │  policy, context, explicit time, session/recovery intent
    ▼
-[ace-sdk / ace-engine / proposed planning layers]
+[pqc-sdk / pqc-engine / proposed planning layers]
    │
    ├──────────────┬──────────────────┬──────────────────┬─────────────────┐
    ▼              ▼                  ▼                  ▼                 ▼
@@ -95,7 +96,7 @@ orchestration execution, persistent backend, or key-custody feature is added.
    engine assumes these are chosen honestly and correctly; it does not validate
    their intent.
 2. **Engine ↔ provider adapter:** Descriptor metadata is a declaration by the
-   adapter. ACE does not inspect libraries, parameter sets, or implementations.
+   adapter. PQC does not inspect libraries, parameter sets, or implementations.
 3. **Engine ↔ state backend:** Key records are non-secret metadata, but may
    still be sensitive operationally (identifiers, algorithms, lifecycle,
    lineage). The in-memory store provides no access control or integrity
@@ -104,7 +105,7 @@ orchestration execution, persistent backend, or key-custody feature is added.
    supplied across a boundary. It may be skewed, rolled back, or manipulated,
    and must never be treated as entropy or as proof of freshness.
 5. **Future cryptographic operation ↔ key custody:** Not designed. Secrets must
-   never become part of `ace-state` metadata records or orchestration plans;
+   never become part of `pqc-state` metadata records or orchestration plans;
    other layers see opaque handles only.
 6. **Source, dependencies, and evaluation tooling:** The build pipeline and
    third-party supply chain are trusted to the extent that contributors and
@@ -129,20 +130,20 @@ Status labels:
 | T-03 | **Custom or flawed cryptography.** Contributors implement their own primitive, combiner, or KDF, or misuse a library. | Catastrophic loss of security, side channels | **Foundation measure:** no primitives exist; policy/documentation forbid custom cryptography ([ADR-0003](adr/0003-no-custom-cryptography.md)); `unsafe` is forbidden. | Provider evaluation, adapter review, vectors, fuzzing, and external audit before any operation ships. |
 | T-04 | **Supply-chain compromise.** A malicious or vulnerable dependency, GitHub Action, or tool compromises code or artifacts. | Backdoored builds, leaked secrets, weakened crypto | **Foundation measure:** zero third-party crates, committed `Cargo.lock`, `cargo-deny` policy, weekly Dependabot, read-only workflow token. **Gap:** Actions are referenced by tags, not commit SHAs, and `cargo-deny` only covers Rust crates. | Pin Actions by SHA; review and lock dependencies; require ADR for any new dependency; evaluate release signing if releases are ever produced. |
 | T-05 | **Memory-safety defects in unsafe code.** A buffer overflow or use-after-free leaks secrets or corrupts decisions. | Arbitrary compromise | **Foundation measure:** `unsafe_code = "forbid"` across the workspace; current code contains no `unsafe`. Future third-party crates may contain `unsafe` in their own crates. | Review dependencies for `unsafe` and soundness history; document exceptions. |
-| T-06 | **Exposure of secret keys or key material.** Secrets are logged, stored in metadata, placed in orchestration plans, serialized in errors, or retained in memory. | Total compromise of affected keys | **Foundation measure (design boundary):** `ace-state` has no key-material fields; `KeyRecord` stores metadata only; no logging or serialization exists. | Key custody must be designed separately with zeroization, opaque handles, and explicit ownership rules before any secret is handled. Plans, sessions, and benchmark reports must also exclude secrets. |
+| T-06 | **Exposure of secret keys or key material.** Secrets are logged, stored in metadata, placed in orchestration plans, serialized in errors, or retained in memory. | Total compromise of affected keys | **Foundation measure (design boundary):** `pqc-state` has no key-material fields; `KeyRecord` stores metadata only; no logging or serialization exists. | Key custody must be designed separately with zeroization, opaque handles, and explicit ownership rules before any secret is handled. Plans, sessions, and benchmark reports must also exclude secrets. |
 | T-07 | **Metadata tampering, rollback, or loss.** An attacker or bug alters key records, status, lineage, session state, or expiry; or data is lost. | Wrong lifecycle/session decisions, operational disruption | **Not addressed:** `MemoryStateStore` has no durability, authentication, access control, or concurrency control. Lifecycle transitions and immutable fields are validated in memory only. | Durable backend design with integrity, concurrency, backup, and authorization; conformance tests across stores and for future session/evolution records. |
-| T-08 | **Side-channel leakage.** Timing, cache, power, or error behavior leaks secrets or key properties through future implementations or protocol logic. | Key recovery | **Not addressed:** no cryptographic operations or protocol timing paths exist yet. | Constant-time and side-channel requirements must be part of provider evaluation and protocol review; ACE must not invent constant-time code. |
+| T-08 | **Side-channel leakage.** Timing, cache, power, or error behavior leaks secrets or key properties through future implementations or protocol logic. | Key recovery | **Not addressed:** no cryptographic operations or protocol timing paths exist yet. | Constant-time and side-channel requirements must be part of provider evaluation and protocol review; PQC must not invent constant-time code. |
 | T-09 | **Policy mistakes.** An integrator selects an inappropriate posture, uses a context incorrectly, or assumes the engine enforces more than it does. | Weaker protection than expected | **Foundation measure (limited):** selection rules are deterministic and tested; no default policy is hidden; documentation states policy is the caller's responsibility. | Policy validation, authoring guidance, richer versioned contexts, and example deployment profiles require future work. |
-| T-10 | **Commercial lock-in, telemetry, or remote control.** Core logic depends on a paid API, license check, remote policy fetch, or hosted service. | Loss of independence, privacy risk, availability coupling | **Foundation measure:** `ace-core` has zero dependencies and no I/O; no network or telemetry exists; [ADR-0002](adr/0002-core-independence-from-commercial-platform.md) records the rule; CI checks `ace-core` has no normal dependencies. | Any future optional integration must live in a separate opt-in crate or feature and must not be required by core. |
+| T-10 | **Commercial lock-in, telemetry, or remote control.** Core logic depends on a paid API, license check, remote policy fetch, or hosted service. | Loss of independence, privacy risk, availability coupling | **Foundation measure:** `pqc-core` has zero dependencies and no I/O; no network or telemetry exists; [ADR-0002](adr/0002-core-independence-from-commercial-platform.md) records the rule; CI checks `pqc-core` has no normal dependencies. | Any future optional integration must live in a separate opt-in crate or feature and must not be required by core. |
 | T-11 | **Misleading security claims.** Documentation, names, or tests imply audit, approval, quantum resistance, or production readiness that does not exist. | Users deploy unsafe software; reputational harm | **Foundation measure:** status warnings in README, crate docs, and ADRs; metadata is documented as unverified; tests assert behavior, not security. | Review all external-facing claims; do not add "secure", "quantum-resistant", "post-quantum secure", "audited", "production-ready", or certification language without evidence. |
 | T-12 | **Denial of service or resource exhaustion.** Future parsers, planners, schedulers, or protocol handlers process oversized or malicious inputs. | Availability loss | **Not addressed:** no protocol, scheduler, or untrusted input parser exists. Identifier constructors bound input length. | Fuzzing, size limits, bounded planning/scheduling, and resource limits as part of design. |
-| T-13 | **Randomness failure.** Future key generation or encapsulation uses weak, repeated, or predictable randomness. | Key compromise | **Not addressed:** current code uses no randomness. | Providers must source randomness from approved OS/library facilities through reviewed adapters; ACE must not implement an RNG or use time as an entropy source. |
+| T-13 | **Randomness failure.** Future key generation or encapsulation uses weak, repeated, or predictable randomness. | Key compromise | **Not addressed:** current code uses no randomness. | Providers must source randomness from approved OS/library facilities through reviewed adapters; PQC must not implement an RNG or use time as an entropy source. |
 | T-14 | **Metadata confidentiality.** Key identifiers, algorithm choices, lifecycle timestamps, session metadata, and plans can reveal operational information even without secret key material. | Reconnaissance, privacy | **Not addressed:** the in-memory store is unencrypted and unprotected. | Treat production metadata and plans as potentially sensitive in future storage and logging design. |
-| T-15 | **Time manipulation, skew, or rollback.** An attacker, misconfigured host, or drifting clock causes expiry, rotation, rekey, validity, or recovery windows to be evaluated incorrectly. | Stale keys or sessions accepted; premature deletion; failed recovery; policy bypass | **Partial foundation measure:** `ace-time` fails closed on missing time, rollback relative to last accepted time, drift beyond caller-configured tolerance against an optional expected time, and out-of-schedule timestamps; rejected observations do not advance state. Temporal policy evaluation and simulation traces use validated contexts ([ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md)). | Remaining: time is still public and unauthenticated; callers must supply accurate expected timestamps/tolerances; cross-node disagreement and lifecycle/session enforcement need design at their gates. Public time is not an authentication oracle. |
-| T-16 | **Time used as secret entropy or freshness proof.** A timestamp, duration, or scheduling counter is used as a key, seed, nonce, IV, salt, or as unverified proof of freshness. | Predictable or reused secrets; replay | **Foundation measure:** no randomness, nonce, or secret generation exists; `ace-time` performs no entropy derivation and ADR-0008/ADR-0010 and invariants forbid deriving secrets from time. | Provider randomness review (T-13); code review and tests must reject time-derived secret inputs when operations exist. Temporal context is not a freshness proof. |
+| T-15 | **Time manipulation, skew, or rollback.** An attacker, misconfigured host, or drifting clock causes expiry, rotation, rekey, validity, or recovery windows to be evaluated incorrectly. | Stale keys or sessions accepted; premature deletion; failed recovery; policy bypass | **Partial foundation measure:** `pqc-time` fails closed on missing time, rollback relative to last accepted time, drift beyond caller-configured tolerance against an optional expected time, and out-of-schedule timestamps; rejected observations do not advance state. Temporal policy evaluation and simulation traces use validated contexts ([ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md)). | Remaining: time is still public and unauthenticated; callers must supply accurate expected timestamps/tolerances; cross-node disagreement and lifecycle/session enforcement need design at their gates. Public time is not an authentication oracle. |
+| T-16 | **Time used as secret entropy or freshness proof.** A timestamp, duration, or scheduling counter is used as a key, seed, nonce, IV, salt, or as unverified proof of freshness. | Predictable or reused secrets; replay | **Foundation measure:** no randomness, nonce, or secret generation exists; `pqc-time` performs no entropy derivation and ADR-0008/ADR-0010 and invariants forbid deriving secrets from time. | Provider randomness review (T-13); code review and tests must reject time-derived secret inputs when operations exist. Temporal context is not a freshness proof. |
 | T-17 | **Orchestration composition error or plan tampering.** Steps are skipped, reordered, mismatched to keys/descriptors, or combined inconsistently (for example nonce reuse, missing domain separation, incompatible parameters). | Loss of confidentiality/integrity, insecure fallback | **Not addressed:** only single-step metadata selection exists; no plans exist. | Orchestration design (PB-207) must define deterministic plans, binding to descriptors/keys, fail-closed validation, and explainability; tests for substitution and skipped steps. |
 | T-18 | **Session lifecycle confusion and replay.** Expired, closed, failed, or stale sessions continue to be accepted; rekey or re-establishment is skipped; old messages are replayed. | Unauthorized access, data exposure, desynchronization | **Not addressed:** no session concept or protocol exists. | Session lifecycle design (PB-208) and adversarial tests (PB-601) must cover transitions, time boundaries, replay, and re-establishment semantics. |
-| T-19 | **Compromise propagation and recovery failure.** Compromised keys or sessions remain usable; recovery is declared complete prematurely; partial recovery leaves split-brain or orphaned state. | Continued attacker access after response | **Not addressed:** lifecycle has a `Compromised` status for metadata, but no session concept, revocation propagation, or recovery workflow exists. | Key evolution (PB-210), recovery design (PB-208), workflows (PB-405, PB-407, PB-507) must define containment, propagation, successor activation, and explicit limits. ACE cannot detect compromise by itself. |
+| T-19 | **Compromise propagation and recovery failure.** Compromised keys or sessions remain usable; recovery is declared complete prematurely; partial recovery leaves split-brain or orphaned state. | Continued attacker access after response | **Not addressed:** lifecycle has a `Compromised` status for metadata, but no session concept, revocation propagation, or recovery workflow exists. | Key evolution (PB-210), recovery design (PB-208), workflows (PB-405, PB-407, PB-507) must define containment, propagation, successor activation, and explicit limits. PQC cannot detect compromise by itself. |
 | T-20 | **Key evolution failure.** Wrong successor/version is used, lineage is lost, a key is retired before replacement data exists, or old data becomes unrecoverable. | Data loss, use of revoked keys, incorrect rotation | **Not addressed:** no versions, lineage, rotation automation, or re-protection planning exist. | Key evolution model (PB-210, PB-407) must validate version/lineage/purpose transitions and distinguish metadata retirement from cryptographic destruction. |
 | T-21 | **Classical/post-quantum integration gap or misuse.** Classical-only fallback occurs despite policy; a PQC or hybrid provider is missing, mismatched, or misconfigured; a hybrid construction is assembled ad hoc. | Weaker protection than intended; interoperability failure | **Not addressed for operations:** catalog metadata distinguishes classes and selection postures, but no provider operations, adapters, or combiners exist. | Provider evaluation (Phase 1) and adapter/conformance work (Phase 3) must cover classical and PQC classes equally; hybrid constructions only from published, reviewed designs. |
 | T-22 | **Quantum-resistance overclaim or capability misrepresentation.** Documentation or output implies that using PQC algorithms or hybrids guarantees quantum resistance or a security level. | Unsafe deployment, misplaced trust | **Foundation measure (rule):** docs state that algorithm names and NIST categories are unverified metadata and no quantum-resistance claim is made; ADR-0007 reinforces this. | Review all claims; state provider assumptions and validation scope; distinguish algorithm support from security evidence. |
@@ -151,18 +152,18 @@ Status labels:
 ## Assumptions
 
 - No production data is protected by this repository in its current state.
-- Callers choose policies and contexts honestly; ACE is not a policy oracle.
-- Provider adapters will accurately declare algorithm metadata. ACE can test
+- Callers choose policies and contexts honestly; PQC is not a policy oracle.
+- Provider adapters will accurately declare algorithm metadata. PQC can test
   invariants over declarations but cannot verify external implementations.
 - The operating system, Rust toolchain, and CI provider are not compromised.
 - The in-memory store is used only in tests, examples, and ephemeral local
   prototypes.
-- Time supplied to ACE is public scheduling input. It may be wrong or
-  manipulated; `ace-time` validates explicit observations against the
+- Time supplied to PQC is public scheduling input. It may be wrong or
+  manipulated; `pqc-time` validates explicit observations against the
   coordinator's last accepted time, schedule, and configured drift tolerance,
   but no decision may treat time as secret, as entropy, or as sufficient proof
   of freshness without a designed protocol mechanism.
-- ACE does not detect provider compromise, key compromise, or session
+- PQC does not detect provider compromise, key compromise, or session
   compromise on its own. Recovery depends on explicit caller/operator signals
   and reviewed procedures to be designed.
 

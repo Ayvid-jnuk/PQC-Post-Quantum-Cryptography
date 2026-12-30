@@ -2,11 +2,11 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-30
-- **Deciders:** ACE maintainers (initial baseline)
+- **Deciders:** PQC maintainers (initial baseline)
 
 ## Context
 
-The "adaptive" part of ACE needs a first, testable meaning. Algorithm selection
+The "adaptive" part of PQC needs a first, testable meaning. Algorithm selection
 must be predictable, explainable, and free of hidden fallback. A full policy
 language, scoring engine, or peer negotiation protocol would be premature
 before protocol and provider decisions. The foundation needs a minimal model

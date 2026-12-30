@@ -1,8 +1,8 @@
-# ADR-0010: Deterministic temporal coordination crate (`ace-time`)
+# ADR-0010: Deterministic temporal coordination crate (`pqc-time`)
 
 - **Status:** Accepted
 - **Date:** 2026-12-30
-- **Deciders:** ACE maintainers (Sprint 1 temporal adaptive orchestration)
+- **Deciders:** PQC maintainers (Sprint 1 temporal adaptive orchestration)
 - **Related:** [ADR-0001](0001-workspace-and-crate-boundaries.md),
   [ADR-0005](0005-deterministic-posture-based-selection.md),
   [ADR-0007](0007-adaptive-cryptographic-orchestration-scope.md),
@@ -12,24 +12,24 @@
 ## Context
 
 [ADR-0008](0008-temporal-coordination-as-public-input.md) establishes that time
-in ACE is public scheduling input, never secret entropy, and that pure layers
+in PQC is public scheduling input, never secret entropy, and that pure layers
 never read clocks. [ADR-0009](0009-proposed-component-additions.md) proposed
-`ace-time` as a pure crate depending only on `ace-core`, but required a design
+`pqc-time` as a pure crate depending only on `pqc-core`, but required a design
 ADR before creating it.
 
-Sprint 1 needs the first executable end-to-end demonstration of ACE adapting
+Sprint 1 needs the first executable end-to-end demonstration of PQC adapting
 algorithm-selection decisions as security conditions and temporal epochs
 change. That requires a shared temporal vocabulary, deterministic validation
 of explicitly supplied time observations, integration with policy evaluation
-in `ace-engine`, and temporal scenarios with reproducible traces in `ace-sim`,
+in `pqc-engine`, and temporal scenarios with reproducible traces in `pqc-sim`,
 without implementing other proposed crates, cryptographic operations, or
 protocols.
 
 ## Decision
 
-1. **Create `ace-time` as a pure workspace crate** with `ace-core` as its only
+1. **Create `pqc-time` as a pure workspace crate** with `pqc-core` as its only
    dependency. It performs no I/O, networking, randomness, or system-clock
-   access and has no third-party dependencies. This implements the `ace-time`
+   access and has no third-party dependencies. This implements the `pqc-time`
    entry in ADR-0009 subject to the rules below.
 
 2. **Define deterministic public time types:**
@@ -57,15 +57,15 @@ protocols.
    A successful evaluation yields a `TemporalContext` that only the
    coordinator can construct.
 
-4. **Integrate temporal decisions with policy evaluation in `ace-engine`.**
+4. **Integrate temporal decisions with policy evaluation in `pqc-engine`.**
    Add `TemporalPolicy`, mapping `(&SecurityContext, AlgorithmFamily,
    &TemporalContext) -> PolicyPosture`, and `Engine::select_algorithm_at`.
    Filtering and ranking remain identical to the existing selection contract.
    The existing `Policy` trait and `select_algorithm` API are unchanged. The
    engine never reads clocks or evaluates schedules; temporal validation
-   happens in `ace-time` before policy evaluation and selection.
+   happens in `pqc-time` before policy evaluation and selection.
 
-5. **Extend `ace-sim` with temporal scenarios and structured traces.**
+5. **Extend `pqc-sim` with temporal scenarios and structured traces.**
    `TemporalStep` carries an explicit scheduled timestamp, optional observed
    timestamp, security context, algorithm family, policy identifier, and
    available algorithm catalog. `run_temporal_scenario` validates time through
@@ -77,9 +77,9 @@ protocols.
 
 6. **Preserve provider neutrality and crate boundaries.** No provider trait or
    descriptor field changes. No new provider dependency is introduced.
-   `ace-sdk` re-exports the new pure types and facade surface but adds no
-   logic. No other proposed crate (`ace-lifecycle`, `ace-session`,
-   `ace-protocol`, `ace-custody`, `ace-bench`) is created.
+   `pqc-sdk` re-exports the new pure types and facade surface but adds no
+   logic. No other proposed crate (`pqc-lifecycle`, `pqc-session`,
+   `pqc-protocol`, `pqc-custody`, `pqc-bench`) is created.
 
 7. **Keep time non-secret.** No temporal API derives keys, seeds, nonces, IVs,
    salts, or other secret material. Time values remain potentially wrong or
@@ -102,7 +102,7 @@ protocols.
   schedules fail closed with typed errors and unchanged state.
 - Policy can adapt to explicit epochs and timestamps while reusing the
   existing deterministic selection and no-silent-fallback guarantees.
-- `ace-sim` can demonstrate and replay epoch transitions, policy changes,
+- `pqc-sim` can demonstrate and replay epoch transitions, policy changes,
   context changes, and catalog availability changes with explainable traces.
 - Provider neutrality and the existing seven-crate behavior are preserved.
 
@@ -121,7 +121,7 @@ protocols.
 
 ## Alternatives considered
 
-- **Put temporal types in `ace-core`.** Rejected: keeps the core vocabulary
+- **Put temporal types in `pqc-core`.** Rejected: keeps the core vocabulary
   small and gives temporal evaluation a focused pure crate boundary, as
   anticipated by ADR-0009.
 - **Read a system clock inside the engine or coordinator.** Rejected: breaks
@@ -139,5 +139,5 @@ protocols.
 - Update architecture, threat model T-15/T-16, security invariants, roadmap,
   product backlog (PB-209, PB-406, PB-503, PB-015), crate READMEs, and the
   temporal orchestration example.
-- Extend `ace-time` with lifecycle/session-specific cryptoperiod and deadline
+- Extend `pqc-time` with lifecycle/session-specific cryptoperiod and deadline
   integrations only when those components are designed.

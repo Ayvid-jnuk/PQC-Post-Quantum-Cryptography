@@ -2,11 +2,11 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-30
-- **Deciders:** ACE maintainers (initial baseline)
+- **Deciders:** PQC maintainers (initial baseline)
 
 ## Context
 
-ACE needs to separate pure domain logic, cryptographic provider boundaries, key
+PQC needs to separate pure domain logic, cryptographic provider boundaries, key
 metadata state, orchestration, public API, simulation, and test support. A
 single crate would make it difficult to enforce that the core remains
 dependency-free and free of cryptographic or I/O concerns. Too many fine-grained
@@ -17,40 +17,40 @@ understood.
 
 Use a Rust workspace with seven crates and a one-way dependency graph:
 
-- `ace-core`: pure domain vocabulary; **no dependencies**; no I/O, network,
+- `pqc-core`: pure domain vocabulary; **no dependencies**; no I/O, network,
   clock, randomness, or commercial SDKs.
-- `ace-pqc`: provider catalog boundary; depends on `ace-core`. All future
+- `pqc-pqc`: provider catalog boundary; depends on `pqc-core`. All future
   third-party cryptographic libraries live behind this crate.
-- `ace-state`: metadata-only key lifecycle state and store contract; depends on
-  `ace-core`.
-- `ace-engine`: policy evaluation and deterministic selection; depends on
-  `ace-core`, `ace-pqc`, and `ace-state`.
-- `ace-sdk`: facade and prelude; depends on core, pqc, state, and engine; adds
+- `pqc-state`: metadata-only key lifecycle state and store contract; depends on
+  `pqc-core`.
+- `pqc-engine`: policy evaluation and deterministic selection; depends on
+  `pqc-core`, `pqc-pqc`, and `pqc-state`.
+- `pqc-sdk`: facade and prelude; depends on core, pqc, state, and engine; adds
   no behavior.
-- `ace-sim`: deterministic scenario runner; depends on `ace-core`, `ace-pqc`,
-  and `ace-engine`.
-- `ace-testkit`: deterministic fixtures and a fake provider; depends on
-  `ace-core` and `ace-pqc`; never part of production paths.
+- `pqc-sim`: deterministic scenario runner; depends on `pqc-core`, `pqc-pqc`,
+  and `pqc-engine`.
+- `pqc-testkit`: deterministic fixtures and a fake provider; depends on
+  `pqc-core` and `pqc-pqc`; never part of production paths.
 
 Rules:
 
-1. Dependencies point toward `ace-core`; lower layers never depend on
-   `ace-engine` or `ace-sdk`.
-2. `ace-core` stays third-party-dependency free; CI verifies its normal
+1. Dependencies point toward `pqc-core`; lower layers never depend on
+   `pqc-engine` or `pqc-sdk`.
+2. `pqc-core` stays third-party-dependency free; CI verifies its normal
    dependency tree has one entry.
-3. Cryptographic operations, when they exist, only appear behind `ace-pqc`.
-4. `ace-state` never stores secret material.
-5. `ace-sdk` contains no independent logic.
+3. Cryptographic operations, when they exist, only appear behind `pqc-pqc`.
+4. `pqc-state` never stores secret material.
+5. `pqc-sdk` contains no independent logic.
 6. Workspace version starts at `0.1.0` with `publish = false`.
 
 ## Consequences
 
 ### Positive
 
-- Clear review boundaries: adding a cryptographic dependency to `ace-core` is
+- Clear review boundaries: adding a cryptographic dependency to `pqc-core` is
   visibly wrong.
-- `ace-core` can be audited and tested quickly.
-- Application code can depend on `ace-sdk` without reaching into internals.
+- `pqc-core` can be audited and tested quickly.
+- Application code can depend on `pqc-sdk` without reaching into internals.
 - Simulation and test support are isolated from production code.
 
 ### Negative / trade-offs
@@ -59,7 +59,7 @@ Rules:
   manifests.
 - Some helper functionality may be duplicated or moved when boundaries become
   clearer.
-- `ace-sdk` re-exports several crates, so its SemVer surface is broad.
+- `pqc-sdk` re-exports several crates, so its SemVer surface is broad.
 
 ## Alternatives considered
 
@@ -74,4 +74,4 @@ Rules:
 ## Follow-up
 
 Revisit crate count and names after Phase 2 (protocol design) if a layer needs
-to split, for example `ace-provider-rustcrypto` as a separate adapter crate.
+to split, for example `pqc-provider-rustcrypto` as a separate adapter crate.

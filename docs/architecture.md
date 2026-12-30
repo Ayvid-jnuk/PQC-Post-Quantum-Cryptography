@@ -15,34 +15,34 @@
 
 ## Purpose of this document
 
-This document describes ACE's capability model, what the current foundation
-actually implements, and how the broader adaptive cryptographic engine is
-expected to fit together. It separates **implemented** components from
-**proposed** components and design work. It is a design map, not a security
-assurance document.
+This document describes PQC's capability model, what the current foundation
+actually implements, and how the broader adaptive cryptographic orchestration
+architecture is expected to fit together. It separates **implemented**
+components from **proposed** components and design work. It is a design map,
+not a security assurance document.
 
 ## Scope and capability model
 
-ACE is an **adaptive cryptographic engine**: it coordinates the use of
-classical and post-quantum cryptography under explicit security policy,
-cryptographic state, and public scheduling inputs. It delegates every
+PQC is a project for **adaptive cryptographic orchestration**: it coordinates
+the use of classical and post-quantum cryptography under explicit security
+policy, cryptographic state, and public scheduling inputs. It delegates every
 cryptographic primitive and operation to vetted libraries behind reviewed
 adapters ([ADR-0003](adr/0003-no-custom-cryptography.md)).
 
 The scope was reassessed in
 [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md). Post-quantum
-cryptography is a major capability within ACE, not the whole purpose and not
-the organizing principle for every layer.
+cryptography is a major capability within the project, not the whole purpose
+and not the organizing principle for every layer.
 
 | Capability | Architectural meaning | Current status | Planned home |
 | --- | --- | --- | --- |
-| **Adaptive cryptographic orchestration** | Compile policy, context, state, time, and intent into explicit, deterministic plans; coordinate approved operations, sessions, and recovery without executing primitives in planning code | One-step selection implemented in `ace-engine`; multi-step orchestration proposed | `ace-engine` (orchestration planning), proposed `ace-session`, `ace-protocol` |
-| **Cryptographic state and key evolution** | Non-secret records and planning for key versions, lineage, purposes, rotation, retirement, revocation, compromise propagation, and re-protection | Minimal record + status machine implemented in `ace-state`; evolution model proposed | `ace-state` (records/storage contract), proposed `ace-lifecycle` |
-| **Temporal coordination** | Deterministic evaluation of effective dates, validity windows, cryptoperiods, rotation/rekey schedules, session lifetimes, deadlines, and grace periods using public time input | Deterministic `ace-time` windows, epochs, schedules, grace periods, and fail-closed clock validation; temporal policy evaluation in `ace-engine`; temporal simulation traces in `ace-sim` | `ace-time`; lifecycle/session consumers via `ace-engine`, future `ace-lifecycle`, `ace-session` |
-| **Classical and post-quantum integration** | One provider boundary for classical symmetric/asymmetric algorithms, KDFs, post-quantum algorithms, and approved hybrid constructions | Metadata catalog accepts `Classical`, `PostQuantum`, and `Hybrid` classes; no operations or adapters | `ace-pqc` today; provider-neutral rename/split to be decided in Phase 1 |
-| **Algorithm agility and security policy** | Explicit postures, deterministic ordering, no hidden defaults or silent fallback, versioned policy inputs, deprecation and migration planning | `Policy` trait, four postures, deterministic selection, active-only filtering implemented | `ace-core` (policy vocabulary), `ace-engine` (evaluation), `ace-sdk` facade |
-| **Session lifecycle and compromise recovery** | State machine and plans for establishment, active use, rekey, expiry, close, failure, containment, recovery, and re-establishment | Not implemented; no session types exist | Proposed `ace-session`, with `ace-protocol`, `ace-lifecycle`, `ace-custody`, `ace-time` |
-| **Simulation, benchmarking, and adversarial evaluation** | Deterministic what-if simulation; reproducible measurement of real implementations; adversarial scenario corpus and review | Deterministic selection and temporal simulation with structured traces, plus fixtures, implemented | `ace-sim` and `ace-testkit` expand; proposed `ace-bench`; evaluation program spans all layers |
+| **Adaptive cryptographic orchestration** | Compile policy, context, state, time, and intent into explicit, deterministic plans; coordinate approved operations, sessions, and recovery without executing primitives in planning code | One-step selection implemented in `pqc-engine`; multi-step orchestration proposed | `pqc-engine` (orchestration planning), proposed `pqc-session`, `pqc-protocol` |
+| **Cryptographic state and key evolution** | Non-secret records and planning for key versions, lineage, purposes, rotation, retirement, revocation, compromise propagation, and re-protection | Minimal record + status machine implemented in `pqc-state`; evolution model proposed | `pqc-state` (records/storage contract), proposed `pqc-lifecycle` |
+| **Temporal coordination** | Deterministic evaluation of effective dates, validity windows, cryptoperiods, rotation/rekey schedules, session lifetimes, deadlines, and grace periods using public time input | Deterministic `pqc-time` windows, epochs, schedules, grace periods, and fail-closed clock validation; temporal policy evaluation in `pqc-engine`; temporal simulation traces in `pqc-sim` | `pqc-time`; lifecycle/session consumers via `pqc-engine`, future `pqc-lifecycle`, `pqc-session` |
+| **Classical and post-quantum integration** | One provider boundary for classical symmetric/asymmetric algorithms, KDFs, post-quantum algorithms, and approved hybrid constructions | Metadata catalog accepts `Classical`, `PostQuantum`, and `Hybrid` classes; no operations or adapters | `pqc-pqc` today; provider-neutral rename/split to be decided in Phase 1 |
+| **Algorithm agility and security policy** | Explicit postures, deterministic ordering, no hidden defaults or silent fallback, versioned policy inputs, deprecation and migration planning | `Policy` trait, four postures, deterministic selection, active-only filtering implemented | `pqc-core` (policy vocabulary), `pqc-engine` (evaluation), `pqc-sdk` facade |
+| **Session lifecycle and compromise recovery** | State machine and plans for establishment, active use, rekey, expiry, close, failure, containment, recovery, and re-establishment | Not implemented; no session types exist | Proposed `pqc-session`, with `pqc-protocol`, `pqc-lifecycle`, `pqc-custody`, `pqc-time` |
+| **Simulation, benchmarking, and adversarial evaluation** | Deterministic what-if simulation; reproducible measurement of real implementations; adversarial scenario corpus and review | Deterministic selection and temporal simulation with structured traces, plus fixtures, implemented | `pqc-sim` and `pqc-testkit` expand; proposed `pqc-bench`; evaluation program spans all layers |
 
 ## Design principles
 
@@ -56,10 +56,10 @@ the organizing principle for every layer.
 3. **Time is public scheduling input, never entropy.** No key, seed, nonce,
    IV, salt, or secret is derived from time. Pure crates never read clocks.
    See [ADR-0008](adr/0008-temporal-coordination-as-public-input.md).
-4. **Metadata and secrets are separate.** `ace-state` and all planning layers
+4. **Metadata and secrets are separate.** `pqc-state` and all planning layers
    handle non-secret metadata only. Secret material belongs behind a future
    custody boundary and is referenced by opaque handles.
-5. **No custom cryptography.** ACE does not implement primitives, combiners,
+5. **No custom cryptography.** PQC does not implement primitives, combiners,
    KDFs, constant-time helpers, or random number generators. It may implement
    reviewed orchestration and protocol logic that *uses* vetted provider
    operations.
@@ -68,7 +68,8 @@ the organizing principle for every layer.
    quantum resistance.
 7. **Provider neutrality across algorithm classes.** The provider boundary
    serves classical, post-quantum, hybrid, and symmetric algorithms equally.
-   PQC is a major capability, not a separate architecture.
+   Post-quantum cryptography is a major capability, not a separate
+   architecture.
 8. **Review before execution.** Protocol, provider, custody, and orchestration
    execution code follow phase gates, ADRs, test vectors, and independent design
    review.
@@ -98,42 +99,42 @@ changing current behavior.
 
 | Crate | Layer | Allowed dependencies | Current responsibility |
 | --- | --- | --- | --- |
-| `ace-core` | Domain | **none** | IDs, metadata, context, postures, validation errors |
-| `ace-pqc` | Provider boundary | `ace-core` | Provider catalog trait for all algorithm classes; future vetted-library adapters |
-| `ace-state` | State | `ace-core` | Metadata-only key records, lifecycle rules, store contract |
-| `ace-time` | Temporal | `ace-core` | Deterministic clock-free timestamps, durations, windows, epochs, schedules, and fail-closed temporal validation |
-| `ace-engine` | Orchestration | `ace-core`, `ace-pqc`, `ace-state`, `ace-time` | Policy evaluation, temporal policy evaluation, and deterministic one-step selection |
-| `ace-sdk` | Facade | `ace-core`, `ace-pqc`, `ace-state`, `ace-time`, `ace-engine` | Re-exports and common prelude; no added logic |
-| `ace-sim` | Simulation | `ace-core`, `ace-pqc`, `ace-time`, `ace-engine` | Deterministic static and temporal scenario runner with structured traces |
-| `ace-testkit` | Test support | `ace-core`, `ace-pqc` | Test provider and fixture helpers; not production code |
+| `pqc-core` | Domain | **none** | IDs, metadata, context, postures, validation errors |
+| `pqc-pqc` | Provider boundary | `pqc-core` | Provider catalog trait for all algorithm classes; future vetted-library adapters |
+| `pqc-state` | State | `pqc-core` | Metadata-only key records, lifecycle rules, store contract |
+| `pqc-time` | Temporal | `pqc-core` | Deterministic clock-free timestamps, durations, windows, epochs, schedules, and fail-closed temporal validation |
+| `pqc-engine` | Orchestration | `pqc-core`, `pqc-pqc`, `pqc-state`, `pqc-time` | Policy evaluation, temporal policy evaluation, and deterministic one-step selection |
+| `pqc-sdk` | Facade | `pqc-core`, `pqc-pqc`, `pqc-state`, `pqc-time`, `pqc-engine` | Re-exports and common prelude; no added logic |
+| `pqc-sim` | Simulation | `pqc-core`, `pqc-pqc`, `pqc-time`, `pqc-engine` | Deterministic static and temporal scenario runner with structured traces |
+| `pqc-testkit` | Test support | `pqc-core`, `pqc-pqc` | Test provider and fixture helpers; not production code |
 
 ### Dependency rules
 
-1. **`ace-core` is the root and has no dependencies.** It does not depend on
+1. **`pqc-core` is the root and has no dependencies.** It does not depend on
    `std` I/O, networking, clocks, randomness, serialization, async runtimes, or
    any commercial SDK. It uses only `std` formatting and string types today.
-2. **Dependencies point inward toward `ace-core`.** No lower layer depends on
-   `ace-engine` or `ace-sdk`; future crates must preserve an acyclic graph.
+2. **Dependencies point inward toward `pqc-core`.** No lower layer depends on
+   `pqc-engine` or `pqc-sdk`; future crates must preserve an acyclic graph.
 3. **The provider boundary owns all third-party cryptographic libraries.**
-   `ace-pqc` is the current boundary for classical, post-quantum, hybrid, and
+   `pqc-pqc` is the current boundary for classical, post-quantum, hybrid, and
    symmetric provider metadata and future adapters. Despite the historical
    name, it is not PQC-only; a rename/split to a provider-neutral boundary is a
    Phase 1 decision ([ADR-0009](adr/0009-proposed-component-additions.md)).
-4. **`ace-state` owns metadata state only.** It must not become a secret store.
-5. **`ace-time` is pure public scheduling logic.** It depends only on
-   `ace-core`, never reads clocks, and never derives secret material.
-6. **`ace-engine` plans and orchestrates; it does not implement cryptography.**
+4. **`pqc-state` owns metadata state only.** It must not become a secret store.
+5. **`pqc-time` is pure public scheduling logic.** It depends only on
+   `pqc-core`, never reads clocks, and never derives secret material.
+6. **`pqc-engine` plans and orchestrates; it does not implement cryptography.**
    It evaluates policy, filters and ranks declared metadata, and is the proposed
    home of deterministic orchestration planning.
-7. **`ace-sdk` adds no behavior.** It is a convenience and stability boundary.
-8. **`ace-sim`, `ace-bench`, and `ace-testkit` are non-production aids.** They
+7. **`pqc-sdk` adds no behavior.** It is a convenience and stability boundary.
+8. **`pqc-sim`, `pqc-bench`, and `pqc-testkit` are non-production aids.** They
    must never be reachable from production cryptography paths.
 
-Workspace lints enforce `unsafe_code = "forbid"`; CI verifies that `ace-core`
+Workspace lints enforce `unsafe_code = "forbid"`; CI verifies that `pqc-core`
 has no normal dependencies. See
 [security-invariants.md](security-invariants.md).
 
-### 1. Domain vocabulary (`ace-core`)
+### 1. Domain vocabulary (`pqc-core`)
 
 - `AlgorithmId`: lowercase ASCII slug (for example `ml-kem-768`), validated at
   construction. An identifier is only a label, never evidence of availability
@@ -149,13 +150,13 @@ has no normal dependencies. See
 - `PolicyPosture`: `ClassicalOnly`, `PostQuantumPreferred`,
   `PostQuantumRequired`, `HybridRequired`.
 
-`ace-core` does not verify that any descriptor is true. It defines vocabulary
+`pqc-core` does not verify that any descriptor is true. It defines vocabulary
 and local validation only. Temporal vocabulary lives in the separate pure
-`ace-time` crate. It currently contains no session, evolution, or
+`pqc-time` crate. It currently contains no session, evolution, or
 orchestration-plan types; those are future additive vocabulary under proposed
 designs.
 
-### 2. Provider boundary (`ace-pqc`)
+### 2. Provider boundary (`pqc-pqc`)
 
 `Provider` is a read-only catalog trait:
 
@@ -169,7 +170,7 @@ around an unvalidated model. The catalog is class-neutral: it can describe
 classical, post-quantum, hybrid, or symmetric algorithms, but tests only use
 fixtures.
 
-### 3. Metadata state (`ace-state`)
+### 3. Metadata state (`pqc-state`)
 
 - `KeyId`: validated opaque identifier.
 - `KeyRecord`: identifier, algorithm identifier, `KeyStatus`, creation and
@@ -182,10 +183,10 @@ fixtures.
 The crate has no field for secret keys, seeds, or shared secrets. It never reads
 a clock. Deleting a record removes metadata only and is not cryptographic
 erasure. Key versions, lineage, rotation planning, and session records are not
-implemented; see proposed `ace-lifecycle` and `ace-session`. See
+implemented; see proposed `pqc-lifecycle` and `pqc-session`. See
 [ADR-0006](adr/0006-state-crate-is-metadata-only.md).
 
-### 4. Policy selection (`ace-engine`)
+### 4. Policy selection (`pqc-engine`)
 
 `Policy` maps `(&SecurityContext, AlgorithmFamily)` to `PolicyPosture`.
 `TemporalPolicy` maps `(&SecurityContext, AlgorithmFamily, &TemporalContext)`
@@ -221,24 +222,24 @@ Consequences:
   policy is the caller's responsibility.
 - `select_algorithm_at` applies the same filtering and ranking with the
   posture produced by a `TemporalPolicy` and a validated `TemporalContext`.
-  Temporal failures occur in `ace-time` before policy evaluation; the engine
+  Temporal failures occur in `pqc-time` before policy evaluation; the engine
   itself never reads clocks or evaluates schedules.
 - This is **one selection step**. It does not plan multi-step orchestration,
   manage sessions, negotiate with peers, or execute operations.
 
-### 5. Public facade (`ace-sdk`)
+### 5. Public facade (`pqc-sdk`)
 
 Re-exports the workspace surface and a `prelude` module. No additional behavior.
 The API is pre-1.0 and unstable.
 
-### 6. Simulation (`ace-sim`)
+### 6. Simulation (`pqc-sim`)
 
 Static selection: `Scenario` combines a name, `SecurityContext`, and
 `AlgorithmFamily`. `run_scenarios` accepts custom evaluation logic;
 `run_with_engine` evaluates scenarios through an engine and policy. Outcomes
 preserve input order and record either a `Selection` or an `EngineError`.
 
-Temporal scenarios: `TemporalScenario` combines a name, an `ace-time`
+Temporal scenarios: `TemporalScenario` combines a name, an `pqc-time`
 `EpochSchedule`, a `ClockPolicy`, and ordered `TemporalStep`s. Each step
 supplies explicit scheduled/observed timestamps, a `SecurityContext`, family,
 policy identifier, and algorithm catalog. `run_temporal_scenario` validates
@@ -253,7 +254,7 @@ The simulator uses no cryptography, network, I/O, wall-clock timing, clock
 reads, or randomness; scenario timestamps are explicit inputs. It is a
 policy-inspection and testing aid, not a security evaluation.
 
-### 7. Test support (`ace-testkit`)
+### 7. Test support (`pqc-testkit`)
 
 `TestProvider` and the `descriptor(...)` helper build deterministic fixtures
 for tests and examples. This crate is not a cryptographic provider.
@@ -284,14 +285,14 @@ this path.
 caller-supplied explicit time observation + expected time (optional)
   │
   ▼
-TemporalCoordinator::evaluate(&TemporalRequest)      (ace-time, no clock)
+TemporalCoordinator::evaluate(&TemporalRequest)      (pqc-time, no clock)
   │  checks missing time, drift, rollback, epoch membership
   ├─► Err(TemporalError)  ──► fail closed; state unchanged; no selection
   │
   └─► Ok(TemporalContext { timestamp, epoch })
         │
         ▼
-  TemporalPolicy::posture(context, family, &temporal)  (ace-engine)
+  TemporalPolicy::posture(context, family, &temporal)  (pqc-engine)
         │  PolicyPosture
         ▼
   same deterministic filter/rank/select contract
@@ -304,26 +305,26 @@ TemporalCoordinator::evaluate(&TemporalRequest)      (ace-time, no clock)
 
 The broader scope adds capabilities that do not exist yet. The component map
 below is recorded as a target in
-[ADR-0009](adr/0009-proposed-component-additions.md). `ace-time` is now
+[ADR-0009](adr/0009-proposed-component-additions.md). `pqc-time` is now
 implemented in the workspace ([ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md));
 the other proposed crates are not and may only be added through their phase
 gates and design ADRs.
 
 ```mermaid
 flowchart TD
-    APP[Application / operator] --> SDK[ace-sdk<br/>facade]
+    APP[Application / operator] --> SDK[pqc-sdk<br/>facade]
 
-    SDK --> ENGINE[ace-engine<br/>policy, selection & orchestration planning]
-    SDK --> SESSION[ace-session - proposed<br/>session lifecycle & recovery]
-    SDK --> STATE[ace-state<br/>metadata-only records]
-    SDK --> TIME[ace-time<br/>deterministic temporal coordination]
-    SDK --> PROTOCOL[ace-protocol - proposed<br/>reviewed protocols]
-    SDK --> CUSTODY[ace-custody - proposed<br/>opaque secret handles]
+    SDK --> ENGINE[pqc-engine<br/>policy, selection & orchestration planning]
+    SDK --> SESSION[pqc-session - proposed<br/>session lifecycle & recovery]
+    SDK --> STATE[pqc-state<br/>metadata-only records]
+    SDK --> TIME[pqc-time<br/>deterministic temporal coordination]
+    SDK --> PROTOCOL[pqc-protocol - proposed<br/>reviewed protocols]
+    SDK --> CUSTODY[pqc-custody - proposed<br/>opaque secret handles]
 
-    ENGINE --> CORE[ace-core<br/>domain vocabulary]
+    ENGINE --> CORE[pqc-core<br/>domain vocabulary]
     ENGINE --> TIME
-    ENGINE --> LIFECYCLE[ace-lifecycle - proposed<br/>key evolution planning]
-    ENGINE --> PROVIDER[ace-pqc / proposed provider-neutral boundary<br/>catalog & future adapters]
+    ENGINE --> LIFECYCLE[pqc-lifecycle - proposed<br/>key evolution planning]
+    ENGINE --> PROVIDER[pqc-pqc / proposed provider-neutral boundary<br/>catalog & future adapters]
     ENGINE --> STATE
     ENGINE -. opaque handles .-> CUSTODY
 
@@ -345,17 +346,17 @@ flowchart TD
 
     PROVIDER --> LIBS[Vetted libraries<br/>classical, symmetric, PQC, hybrid]
 
-    SIM[ace-sim<br/>deterministic simulation] -.-> ENGINE
+    SIM[pqc-sim<br/>deterministic simulation] -.-> ENGINE
     SIM -.-> TIME
     SIM -.-> LIFECYCLE
     SIM -.-> SESSION
     SIM -.-> STATE
 
-    BENCH[ace-bench - proposed<br/>real-implementation benchmarks] -.-> PROVIDER
+    BENCH[pqc-bench - proposed<br/>real-implementation benchmarks] -.-> PROVIDER
     BENCH -.-> ENGINE
     BENCH -.-> SESSION
 
-    TESTKIT[ace-testkit<br/>fixtures] -.-> SIM
+    TESTKIT[pqc-testkit<br/>fixtures] -.-> SIM
     TESTKIT -.-> PROTOCOL
 ```
 
@@ -363,26 +364,26 @@ flowchart TD
 
 | Component | Responsibility | Justification | Status |
 | --- | --- | --- | --- |
-| `ace-lifecycle` | Key evolution and compromise planning: versions, lineage, purposes, rotation, retirement, revocation, successor selection, propagation plans | Keeps `ace-state` a storage/record boundary and gives evolution policy a pure planning home | Proposed; design Phase 2 (PB-210), implementation Phase 4 (PB-407) |
-| `ace-session` | Session lifecycle and compromise-recovery state machine and planning over metadata | Sessions span keys, time, operations, and recovery; stateless selection cannot express them | Proposed; design Phase 2 (PB-208), implementation Phase 5 (PB-506, PB-507) |
-| `ace-protocol` | Reviewed protocol message encodings, state machines, and transcript handling using provider operations | Protocol code has the highest review bar and must be isolated from policy, adapters, and state | Proposed; implementation Phase 3 (PB-305) only after the Phase 2 gate |
-| `ace-custody` | Opaque secret handles; generation, use, and destruction interfaces; OS keystore/HSM/caller integration | Categorically different from metadata; required before any key operation | Proposed; design PB-403, implementation Phase 4 |
-| `ace-bench` | Reproducible benchmarking of planning and real adapter/session implementations | Real timing/cost measurement is not deterministic simulation and must not be presented as security evidence | Proposed; Phase 6 (PB-607) |
-| Provider-neutral boundary | Rename `ace-pqc` to `ace-provider` or split neutral contracts from class-specific adapter crates | Historical name does not describe classical/symmetric/PQC scope; change deferred until provider evaluation | Decision Phase 1 (PB-102) |
-| Durable state backend crate(s) | Concrete backend(s) implementing `ace-state` | Keeps storage dependencies and backend choices out of `ace-state`/`ace-core` | Design/implementation Phase 4 (PB-409) |
+| `pqc-lifecycle` | Key evolution and compromise planning: versions, lineage, purposes, rotation, retirement, revocation, successor selection, propagation plans | Keeps `pqc-state` a storage/record boundary and gives evolution policy a pure planning home | Proposed; design Phase 2 (PB-210), implementation Phase 4 (PB-407) |
+| `pqc-session` | Session lifecycle and compromise-recovery state machine and planning over metadata | Sessions span keys, time, operations, and recovery; stateless selection cannot express them | Proposed; design Phase 2 (PB-208), implementation Phase 5 (PB-506, PB-507) |
+| `pqc-protocol` | Reviewed protocol message encodings, state machines, and transcript handling using provider operations | Protocol code has the highest review bar and must be isolated from policy, adapters, and state | Proposed; implementation Phase 3 (PB-305) only after the Phase 2 gate |
+| `pqc-custody` | Opaque secret handles; generation, use, and destruction interfaces; OS keystore/HSM/caller integration | Categorically different from metadata; required before any key operation | Proposed; design PB-403, implementation Phase 4 |
+| `pqc-bench` | Reproducible benchmarking of planning and real adapter/session implementations | Real timing/cost measurement is not deterministic simulation and must not be presented as security evidence | Proposed; Phase 6 (PB-607) |
+| Provider-neutral boundary | Rename `pqc-pqc` to `pqc-provider` or split neutral contracts from class-specific adapter crates | Historical name does not describe classical/symmetric/PQC scope; change deferred until provider evaluation | Decision Phase 1 (PB-102) |
+| Durable state backend crate(s) | Concrete backend(s) implementing `pqc-state` | Keeps storage dependencies and backend choices out of `pqc-state`/`pqc-core` | Design/implementation Phase 4 (PB-409) |
 
 Exact APIs and dependencies of the remaining proposed crates are subject to
-their phase gates and design review. The implemented `ace-time` crate is
+their phase gates and design review. The implemented `pqc-time` crate is
 documented above; lifecycle/session-specific deadline and cryptoperiod
 consumers remain future work. If a proposed crate is not justified, the
-capability stays in a smaller component. If `ace-engine` becomes too broad, a
-later ADR may split orchestration planning into `ace-orchestrator`.
+capability stays in a smaller component. If `pqc-engine` becomes too broad, a
+later ADR may split orchestration planning into `pqc-orchestrator`.
 
 ### Capability architecture
 
 #### Adaptive cryptographic orchestration
 
-Orchestration is ACE's organizing capability. The intended flow is:
+Orchestration is PQC's organizing capability. The intended flow is:
 
 ```text
 intent + security context + policy + metadata state + explicit time
@@ -410,7 +411,7 @@ design question (PB-501).
 
 Orchestration does not imply automatic peer negotiation or autonomous trust.
 Negotiation, if ever supported, requires reviewed protocol design. Compromise
-signals come from callers or operators; ACE is not an intrusion-detection
+signals come from callers or operators; PQC is not an intrusion-detection
 system.
 
 #### Classical and post-quantum cryptographic integration
@@ -423,9 +424,9 @@ constructions come from evaluated libraries or reviewed combinations built from
 them. Hybrid designs require published analysis and independent review
 ([protocol-design.md](protocol-design.md)).
 
-PQC is a major capability: it drives provider evaluation, postures, migration
-planning, and hybrid analysis. It does not define the whole architecture or
-justify claims of quantum resistance.
+Post-quantum cryptography is a major capability: it drives provider
+evaluation, postures, migration planning, and hybrid analysis. It does not
+define the whole architecture or justify claims of quantum resistance.
 
 #### Algorithm agility and security policy
 
@@ -439,8 +440,8 @@ should report misconfiguration rather than silently changing a posture.
 
 #### Cryptographic state and key evolution
 
-`ace-state` remains the metadata record and storage contract. Proposed
-`ace-lifecycle` would own pure planning over those records and explicit time,
+`pqc-state` remains the metadata record and storage contract. Proposed
+`pqc-lifecycle` would own pure planning over those records and explicit time,
 covering key versions/generations, purposes, lineage, rotation, retirement,
 revocation, compromise propagation, successor selection, and re-protection
 planning. Secret material never enters either crate. Coordination between
@@ -451,13 +452,13 @@ No erasure guarantee follows from deleting metadata or marking a key
 
 #### Temporal coordination
 
-Temporal coordination is shared infrastructure. `ace-time` evaluates explicit,
+Temporal coordination is shared infrastructure. `pqc-time` evaluates explicit,
 caller-supplied time values against validity windows, epochs, schedules, and
 explicit grace periods, with fail-closed checks for missing time, drift beyond
 a caller-supplied tolerance, rollback, and out-of-schedule timestamps. It never
 reads a system clock itself, never uses time as entropy, and produces
-deterministic outcomes for the same inputs. `ace-engine` evaluates
-`TemporalPolicy` against a validated `TemporalContext`, and `ace-sim` replays
+deterministic outcomes for the same inputs. `pqc-engine` evaluates
+`TemporalPolicy` against a validated `TemporalContext`, and `pqc-sim` replays
 temporal scenarios with structured traces. Skew, rollback, missing time, and
 inconsistent time across nodes remain documented assumptions and policy inputs
 (T-15, T-16), not hidden guarantees. Lifecycle cryptoperiods, session
@@ -467,14 +468,14 @@ remain future work outside the pure crates.
 #### Session lifecycle and compromise recovery
 
 Sessions are stateful, time-aware coordination contexts. A future
-`ace-session` component is expected to model non-secret session metadata and a
+`pqc-session` component is expected to model non-secret session metadata and a
 state machine covering establishment, active use, rekey due, expiry, close,
 failure, suspected or confirmed compromise, containment, recovery, and
 re-establishment. The exact states and transitions are design work (PB-208),
 not fixed here. Recovery uses caller/operator-supplied compromise signals,
 metadata transitions, revocation, successor activation, and re-establishment
 plans; partial failure and stale keys or sessions must be handled explicitly.
-ACE cannot detect compromise by itself and does not promise recovery.
+PQC cannot detect compromise by itself and does not promise recovery.
 
 #### Simulation, benchmarking, and adversarial evaluation
 
@@ -482,9 +483,9 @@ These are three different activities with different evidence:
 
 | Activity | Home | What it can show | What it cannot show |
 | --- | --- | --- | --- |
-| Deterministic simulation | `ace-sim` (existing, expanded) | Policy, temporal, lifecycle, session, and recovery planning behavior on explicit scenarios; reproducibility and edge cases | Security of any provider, protocol, or real deployment |
-| Benchmarking | `ace-bench` (proposed) | Runtime, latency, memory, or cost of real implementations under recorded conditions | Side-channel resistance, security, or correctness by itself |
-| Adversarial evaluation | `ace-sim` scenarios, `ace-testkit` fixtures, fuzz/property tests, independent review | Whether specified misuse, downgrade, replay, temporal, compromise, or recovery cases are handled as designed | A security proof or absence of unknown flaws |
+| Deterministic simulation | `pqc-sim` (existing, expanded) | Policy, temporal, lifecycle, session, and recovery planning behavior on explicit scenarios; reproducibility and edge cases | Security of any provider, protocol, or real deployment |
+| Benchmarking | `pqc-bench` (proposed) | Runtime, latency, memory, or cost of real implementations under recorded conditions | Side-channel resistance, security, or correctness by itself |
+| Adversarial evaluation | `pqc-sim` scenarios, `pqc-testkit` fixtures, fuzz/property tests, independent review | Whether specified misuse, downgrade, replay, temporal, compromise, or recovery cases are handled as designed | A security proof or absence of unknown flaws |
 
 Simulation stays deterministic, offline, clock-free, and crypto-free.
 Benchmarking may use real providers and host timing but reports only measured
@@ -507,7 +508,7 @@ address:
   encoding lengths validated at the adapter or protocol boundary when required
   by the standard.
 - **Randomness:** sourced only from an approved operating-system or provider
-  facility through a reviewed adapter, never from ACE code and never from time.
+  facility through a reviewed adapter, never from PQC code and never from time.
 - **Temporal handling:** explicit time inputs, documented skew/rollback
   assumptions, no time-derived secrets.
 - **Testing:** standard known-answer tests, negative tests, property tests, and
@@ -521,12 +522,12 @@ The current foundation is deterministic and side-effect free with respect to
 external systems:
 
 - No I/O, networking, threads, async runtime, system clock, or RNG is used in
-  `ace-core`, `ace-pqc`, `ace-state`, `ace-engine`, `ace-sdk`, or `ace-sim`.
+  `pqc-core`, `pqc-pqc`, `pqc-state`, `pqc-engine`, `pqc-sdk`, or `pqc-sim`.
 - The in-memory store mutates only caller-owned memory.
 - Tests rely on fixed values and do not depend on timing.
 
-`ace-time` and the temporal simulation path preserve this property today.
-Future pure planning crates (`ace-lifecycle`, `ace-session`) and expanded
+`pqc-time` and the temporal simulation path preserve this property today.
+Future pure planning crates (`pqc-lifecycle`, `pqc-session`) and expanded
 simulation must preserve it as well. Provider adapters and custody will need
 randomness and external calls; those operations must stay outside the pure
 planning path so that planning, policy, and simulation remain reproducible.
@@ -538,7 +539,7 @@ planning path so that planning, policy, and simulation remain reproducible.
   require it, with an ADR and changelog note.
 - Pre-1.0: breaking changes are allowed in minor releases, but must be
   documented.
-- `ace-core` is intended to be the most stable interface; `ace-sdk` is the
+- `pqc-core` is intended to be the most stable interface; `pqc-sdk` is the
   recommended application entry point once stabilised.
 - `#[non_exhaustive]` is used on public enums to allow additive evolution.
 
@@ -546,7 +547,7 @@ planning path so that planning, policy, and simulation remain reproducible.
 
 1. What is the first concrete protocol scope: key establishment only, signature
    workflows, or an envelope format? Each has different review needs.
-2. Should provider naming become `ace-provider`, or should neutral contracts and
+2. Should provider naming become `pqc-provider`, or should neutral contracts and
    PQC/classical adapters split into separate crates?
 3. Should policy be Rust traits, a versioned declarative format, or both, and
    how should plans be explained and validated without a network service?
@@ -556,11 +557,11 @@ planning path so that planning, policy, and simulation remain reproducible.
    recovery without embedding cryptographic constructions?
 6. How should cross-node time disagreement, authenticated time sources, and
    grace-period policy be handled beyond the explicit per-coordinator
-   assumptions and fail-closed checks implemented in `ace-time`?
+   assumptions and fail-closed checks implemented in `pqc-time`?
 7. Where do session records live, who owns transitions, and how are they
    reconciled with custody and orchestration state?
-8. What is the boundary between `ace-state` metadata, proposed `ace-lifecycle`
-   planning, and proposed `ace-custody` handles?
+8. What is the boundary between `pqc-state` metadata, proposed `pqc-lifecycle`
+   planning, and proposed `pqc-custody` handles?
 9. Which provider ecosystem(s) meet the evaluation bar for the first classical
    and PQC adapters, and how will evidence and vectors be sourced and versioned?
 10. How should benchmarking and adversarial evaluation results be recorded so

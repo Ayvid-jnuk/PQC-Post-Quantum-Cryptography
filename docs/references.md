@@ -10,9 +10,9 @@ and provider ecosystems. Links, versions, and audit statuses change; verify
 them before relying on any entry. Inclusion is not an adoption decision,
 endorsement, or claim about security.
 
-PQC is one major capability within ACE, not the whole reference set. Classical
-symmetric/asymmetric algorithms, key derivation, and key management are equally
-in scope.
+Post-quantum cryptography is one major capability within the project's scope,
+not the whole reference set. Classical symmetric/asymmetric algorithms, key
+derivation, and key management are equally in scope.
 
 ## Standards and guidance
 
@@ -42,7 +42,7 @@ in scope.
 - **NIST SP 800-90A Rev. 1**, *Recommendation for Random Number Generation
   Using Deterministic Random Bit Generators*, June 2015.
   <https://doi.org/10.6028/NIST.SP.800-90Ar1>
-  Context only: ACE does not implement a DRBG or random number generator.
+  Context only: PQC does not implement a DRBG or random number generator.
 - **RFC 7748**, *Elliptic Curves for Security* (X25519 and X448), January 2016.
   <https://www.rfc-editor.org/rfc/rfc7748>
 - **RFC 8032**, *Edwards-Curve Digital Signature Algorithm (EdDSA)*, January
@@ -71,11 +71,11 @@ in scope.
   October 2026. <https://doi.org/10.6028/NIST.IR.8547>
   Supersedes the November 2024 initial public draft. Describes NIST's federal
   transition timeline and deprecation plans; it is not a compliance claim for
-  ACE.
+  PQC.
 - **NIST SP 800-57 Part 1 Rev. 5**, *Recommendation for Key Management: Part 1 –
   General*, May 2020. <https://doi.org/10.6028/NIST.SP.800-57pt1r5>
   Includes cryptoperiods, key states, and lifecycle concepts relevant to key
-  evolution and temporal coordination; ACE does not claim compliance.
+  evolution and temporal coordination; PQC does not claim compliance.
 - **NIST SP 800-131A Rev. 2**, *Transitioning the Use of Cryptographic
   Algorithms and Key Lengths*, March 2019.
   <https://doi.org/10.6028/NIST.SP.800-131Ar2>
@@ -96,7 +96,7 @@ in scope.
   June 2020. <https://www.rfc-editor.org/rfc/rfc8784>
 
 These standards are context for future protocol, orchestration, session, and
-migration work. ACE does not implement, replace, or claim conformance with
+migration work. PQC does not implement, replace, or claim conformance with
 them.
 
 ## Research and background
@@ -121,7 +121,7 @@ them.
   <https://doi.org/10.1007/978-3-030-25510-7_12>
 
 Hybrid-combiner research is still active, and published analyses have
-identified subtle conditions and corrections for specific constructions. ACE
+identified subtle conditions and corrections for specific constructions. PQC
 does not select or endorse a combiner. Any future choice must be justified by a
 review of current literature and independent cryptographic review. Supporting
 a post-quantum or hybrid algorithm is not a claim of quantum resistance.
@@ -183,8 +183,8 @@ post-quantum categories.
 ### Assurance references
 
 - **NIST CMVP** <https://csrc.nist.gov/projects/cryptographic-module-validation-program>
-  Use to check whether a specific module/version holds a validation. ACE itself
-  holds no validation, and using a validated dependency would not make ACE
+  Use to check whether a specific module/version holds a validation. PQC itself
+  holds no validation, and using a validated dependency would not make PQC
   validated.
 
 ## Provider evaluation checklist

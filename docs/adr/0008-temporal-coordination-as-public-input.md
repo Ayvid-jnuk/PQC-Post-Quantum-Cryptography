@@ -2,14 +2,14 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-30
-- **Deciders:** ACE maintainers (scope reassessment)
+- **Deciders:** PQC maintainers (scope reassessment)
 - **Related:** [ADR-0006](0006-state-crate-is-metadata-only.md),
   [ADR-0007](0007-adaptive-cryptographic-orchestration-scope.md),
   [ADR-0009](0009-proposed-component-additions.md)
 
 ## Context
 
-ACE's longer-term responsibilities depend on time: policy effective dates,
+PQC's longer-term responsibilities depend on time: policy effective dates,
 key validity windows and cryptoperiods, rotation and rekey schedules, session
 lifetimes, grace periods, retention horizons, deprecation dates, and recovery
 windows. If each layer reads a system clock independently, behavior becomes
@@ -18,13 +18,13 @@ mixed into key generation or used as a fallback nonce or seed, predictability
 and reuse can destroy security even when the underlying primitive is sound.
 
 Time is also public: clocks can be wrong, skewed, rolled back, or attacker
-influenced. It is not a secret and does not provide entropy. ACE must use time
+influenced. It is not a secret and does not provide entropy. PQC must use time
 without treating it as trustworthy evidence of freshness, entropy, or
 authenticity.
 
 ## Decision
 
-1. **Time in ACE is public scheduling input.** It is used to evaluate *when*
+1. **Time in PQC is public scheduling input.** It is used to evaluate *when*
    policies, keys, and sessions are valid or due for action, not to create
    secrecy.
 
@@ -35,8 +35,8 @@ authenticity.
    operating-system or provider facility through a reviewed adapter, as already
    required by the threat model and provider requirements.
 
-3. **Pure layers do not read clocks.** `ace-core`, `ace-engine`, `ace-state`,
-   `ace-sim`, and any future temporal, lifecycle, or session planning code
+3. **Pure layers do not read clocks.** `pqc-core`, `pqc-engine`, `pqc-state`,
+   `pqc-sim`, and any future temporal, lifecycle, or session planning code
    accept explicit time values. Read-only access to a real clock belongs at an
    integration boundary or in the caller, which passes values in. The current
    codebase already follows this rule: `KeyRecord` stores caller-supplied Unix
@@ -52,7 +52,7 @@ authenticity.
    cover timestamps, durations, validity windows, effective dates, expiry,
    cryptoperiods, schedules, grace periods, and session or recovery deadlines.
    Their exact API is deferred to the Phase 2 temporal design and the proposed
-   `ace-time` component.
+   `pqc-time` component.
 
 6. **Clock trust is a documented assumption, not a hidden guarantee.** The
    temporal design must state how policy behaves under skew, rollback, missing
@@ -66,7 +66,7 @@ authenticity.
    secret material.
 
 See [ADR-0009](0009-proposed-component-additions.md) for the proposed
-`ace-time` component.
+`pqc-time` component.
 
 ## Consequences
 
@@ -98,7 +98,7 @@ See [ADR-0009](0009-proposed-component-additions.md) for the proposed
 
 ## Follow-up
 
-- Phase 2: PB-209 specifies the temporal coordination model and `ace-time`
+- Phase 2: PB-209 specifies the temporal coordination model and `pqc-time`
   boundary; update the threat model (T-15, T-16) and invariants.
 - Phase 4: PB-406 implements the deterministic temporal engine after the
   design gate. The core temporal crate and its fail-closed assumptions are

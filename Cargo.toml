@@ -1,14 +1,14 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/ace-core",
-    "crates/ace-pqc",
-    "crates/ace-state",
-    "crates/ace-time",
-    "crates/ace-engine",
-    "crates/ace-sdk",
-    "crates/ace-sim",
-    "crates/ace-testkit",
+    "crates/pqc-core",
+    "crates/pqc-pqc",
+    "crates/pqc-state",
+    "crates/pqc-time",
+    "crates/pqc-engine",
+    "crates/pqc-sdk",
+    "crates/pqc-sim",
+    "crates/pqc-testkit",
 ]
 
 [workspace.package]
@@ -16,18 +16,18 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT"
-authors = ["The ACE Contributors"]
+authors = ["The PQC Contributors"]
 publish = false
 
 [workspace.dependencies]
-ace-core = { version = "0.1.0", path = "crates/ace-core" }
-ace-pqc = { version = "0.1.0", path = "crates/ace-pqc" }
-ace-state = { version = "0.1.0", path = "crates/ace-state" }
-ace-time = { version = "0.1.0", path = "crates/ace-time" }
-ace-engine = { version = "0.1.0", path = "crates/ace-engine" }
-ace-sdk = { version = "0.1.0", path = "crates/ace-sdk" }
-ace-sim = { version = "0.1.0", path = "crates/ace-sim" }
-ace-testkit = { version = "0.1.0", path = "crates/ace-testkit" }
+pqc-core = { version = "0.1.0", path = "crates/pqc-core" }
+pqc-pqc = { version = "0.1.0", path = "crates/pqc-pqc" }
+pqc-state = { version = "0.1.0", path = "crates/pqc-state" }
+pqc-time = { version = "0.1.0", path = "crates/pqc-time" }
+pqc-engine = { version = "0.1.0", path = "crates/pqc-engine" }
+pqc-sdk = { version = "0.1.0", path = "crates/pqc-sdk" }
+pqc-sim = { version = "0.1.0", path = "crates/pqc-sim" }
+pqc-testkit = { version = "0.1.0", path = "crates/pqc-testkit" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

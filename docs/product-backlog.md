@@ -16,7 +16,7 @@
 Phases are **gates**: later work does not start until the gate for its
 prerequisites is met. No dates or delivery commitments are implied.
 
-ACE's scope is adaptive cryptographic orchestration across classical and
+PQC's scope is adaptive cryptographic orchestration across classical and
 post-quantum cryptography. Post-quantum cryptography is a major capability
 within that scope, not the whole backlog. The capability map below shows where
 each capability is worked.
@@ -78,12 +78,12 @@ accepted in ADRs; hosted CI confirmed once a remote exists.
 
 - **Status:** Done (baseline) · **Priority:** P0
 - **Acceptance criteria:**
-  - Workspace contains `ace-core`, `ace-pqc`, `ace-state`, `ace-engine`,
-    `ace-sdk`, `ace-sim`, and `ace-testkit`.
+  - Workspace contains `pqc-core`, `pqc-pqc`, `pqc-state`, `pqc-engine`,
+    `pqc-sdk`, `pqc-sim`, and `pqc-testkit`.
   - `cargo metadata` lists all seven packages; `cargo build --workspace
     --all-targets` succeeds.
   - Dependency direction matches [ADR-0001](adr/0001-workspace-and-crate-boundaries.md);
-    `ace-core` has no dependencies.
+    `pqc-core` has no dependencies.
   - Workspace lints forbid `unsafe` and warn on missing docs.
   - [ADR-0009](adr/0009-proposed-component-additions.md) records proposed
     future crates without adding them to the workspace.
@@ -99,15 +99,15 @@ accepted in ADRs; hosted CI confirmed once a remote exists.
   - Invalid identifiers and categories return typed errors.
   - Integration tests cover valid/invalid IDs, category mapping, descriptor
     getters, context getters, and posture class permissions.
-  - `ace-core` has no third-party dependencies and performs no I/O.
+  - `pqc-core` has no third-party dependencies and performs no I/O.
 
 ### PB-003 — Add the provider metadata boundary
 
 - **Status:** Done (baseline) · **Priority:** P0
 - **Acceptance criteria:**
-  - `ace-pqc` defines the object-safe `Provider` catalog trait with
+  - `pqc-pqc` defines the object-safe `Provider` catalog trait with
     `provider_id`, `descriptors`, and a default descriptor lookup.
-  - Documentation states that `ace-pqc` is the current provider boundary for
+  - Documentation states that `pqc-pqc` is the current provider boundary for
     all algorithm classes (classical, post-quantum, hybrid, symmetric), that
     the name is historical, and that a provider-neutral rename/split is
     proposed.
@@ -149,7 +149,7 @@ accepted in ADRs; hosted CI confirmed once a remote exists.
 
 - **Status:** Done (baseline) · **Priority:** P0
 - **Acceptance criteria:**
-  - `ace-sdk` re-exports workspace types, keeps module aliases, and provides a
+  - `pqc-sdk` re-exports workspace types, keeps module aliases, and provides a
     `prelude`; it adds no logic.
   - A runnable `adaptive_selection` example uses only test fixtures and prints
     selections without crypto operations.
@@ -193,7 +193,7 @@ accepted in ADRs; hosted CI confirmed once a remote exists.
   - `rustfmt.toml`, `rust-toolchain.toml`, workspace lints, and `deny.toml`
     exist.
   - CI workflow defines formatting, Clippy, cross-OS tests, doc tests, MSRV
-    1.85.0, rustdoc, `cargo-deny`, and `ace-core` dependency checks.
+    1.85.0, rustdoc, `cargo-deny`, and `pqc-core` dependency checks.
   - Dependabot is configured for Cargo and GitHub Actions.
   - **Local note:** CI workflow was not executed on GitHub because no remote
     exists. `cargo-deny check` (0.22.3) and the MSRV 1.85.0 check were run
@@ -227,14 +227,14 @@ accepted in ADRs; hosted CI confirmed once a remote exists.
 - **Status:** Done (baseline) · **Priority:** P0
 - **Acceptance criteria:**
   - [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md)
-    reframes ACE as adaptive cryptographic orchestration across classical and
-    post-quantum cryptography; PQC is a major capability, not the whole
-    purpose.
+    reframes PQC as adaptive cryptographic orchestration across classical and
+    post-quantum cryptography; post-quantum cryptography is a major capability,
+    not the whole purpose.
   - [ADR-0008](adr/0008-temporal-coordination-as-public-input.md) records that
     time is public scheduling input and never a source of secret entropy.
   - [ADR-0009](adr/0009-proposed-component-additions.md) identifies missing
-    components (`ace-time`, `ace-lifecycle`, `ace-session`, `ace-protocol`,
-    `ace-custody`, `ace-bench`, provider-neutral decision, durable backend
+    components (`pqc-time`, `pqc-lifecycle`, `pqc-session`, `pqc-protocol`,
+    `pqc-custody`, `pqc-bench`, provider-neutral decision, durable backend
     candidate) and justifies each without adding crates.
   - README, architecture, threat model, roadmap, backlog, protocol pre-design
     constraints, invariants, references, crate docs, CONTRIBUTING, and SECURITY
@@ -256,15 +256,15 @@ custody, session engine, or other proposed crate.
 
 - **Status:** Done (Sprint 1) · **Priority:** P0 · **Depends on:** ADR-0008, ADR-0010
 - **Acceptance criteria:**
-  - `ace-time` is a deterministic, clock-free crate depending only on
-    `ace-core`, with explicit timestamps, durations, validity windows,
+  - `pqc-time` is a deterministic, clock-free crate depending only on
+    `pqc-core`, with explicit timestamps, durations, validity windows,
     grace periods, named epochs, validated schedules, and fail-closed
     missing-time, drift, rollback, and out-of-schedule handling
     ([ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md)).
-  - `ace-engine` provides `TemporalPolicy` and `Engine::select_algorithm_at`
+  - `pqc-engine` provides `TemporalPolicy` and `Engine::select_algorithm_at`
     while preserving the existing `Policy` and `select_algorithm` contract and
     deterministic ranking.
-  - `ace-sim` simulates changing security contexts, policy identifiers,
+  - `pqc-sim` simulates changing security contexts, policy identifiers,
     algorithm availability, and epoch transitions over explicit time inputs,
     producing structured deterministic traces with selections, errors, epochs,
     and transitions.
@@ -311,12 +311,12 @@ quantum-resistance claims.
   - ADR states which libraries/providers are acceptable for prototyping across
     classical and PQC categories, which are rejected and why, and under what
     conditions the decision is revisited.
-  - ADR decides whether `ace-pqc` remains the single provider boundary or is
-    renamed to a provider-neutral name (`ace-provider` candidate) and/or split
+  - ADR decides whether `pqc-pqc` remains the single provider boundary or is
+    renamed to a provider-neutral name (`pqc-provider` candidate) and/or split
     into a neutral contract crate plus class-specific adapter crates.
   - Dependency direction, public boundary, and non-production adapter crates
     are specified.
-  - No cryptographic primitive is implemented in ACE.
+  - No cryptographic primitive is implemented in PQC.
   - ADR is linked from README, architecture, and backlog.
 
 ### PB-103 — Update dependency and license policy for selected providers
@@ -326,7 +326,7 @@ quantum-resistance claims.
   - New dependencies are pinned in `Cargo.toml`/`Cargo.lock`, covered by an ADR,
     and pass `cargo-deny`.
   - `deny.toml` license allowlist and bans are updated only after review.
-  - CI still proves `ace-core` has no normal dependencies.
+  - CI still proves `pqc-core` has no normal dependencies.
 
 ### PB-104 — Specify operation-level adapter requirements
 
@@ -377,7 +377,7 @@ quantum-resistance claims.
     boundary tests, provenance/licensing records, failure-semantics tests, and
     platform coverage for each approved provider.
   - Evidence is recorded per adapter and version; use of a validated library is
-    not presented as validation of ACE.
+    not presented as validation of PQC.
   - Benchmarks and functional conformance tests are distinguished from
     security evidence.
   - Requirements feed Phase 3 test and interoperability items.
@@ -473,8 +473,8 @@ implementation before this gate.
     composition with provider descriptors and lifecycle status.
   - Planner purity is specified: no primitives, I/O, clocks, or RNG in
     planning; explicit time inputs only.
-  - The design states whether orchestration planning remains in `ace-engine` or
-    splits into `ace-orchestrator`.
+  - The design states whether orchestration planning remains in `pqc-engine` or
+    splits into `pqc-orchestrator`.
   - No orchestration execution code is implemented in this item.
 
 ### PB-208 — Specify session lifecycle and compromise recovery
@@ -486,17 +486,17 @@ implementation before this gate.
     close, failure, suspected/confirmed compromise, containment, recovery, and
     re-establishment.
   - Transition triggers include explicit time inputs, policy/orchestration
-    events, caller/operator actions, and failure signals; ACE does not claim to
+    events, caller/operator actions, and failure signals; PQC does not claim to
     detect compromise by itself.
   - Design covers stale-session rejection, replay boundaries, partial failure,
     containment, revocation propagation, successor activation, recovery
     criteria, and rollback/monitoring limits.
-  - Interaction with `ace-protocol`, `ace-lifecycle`, `ace-state`, `ace-time`,
-    and `ace-custody` is specified; no secrets enter session metadata.
-  - A decision records whether the capability lives in proposed `ace-session`
+  - Interaction with `pqc-protocol`, `pqc-lifecycle`, `pqc-state`, `pqc-time`,
+    and `pqc-custody` is specified; no secrets enter session metadata.
+  - A decision records whether the capability lives in proposed `pqc-session`
     or another reviewed component.
 
-### PB-209 — Specify temporal coordination and the `ace-time` boundary
+### PB-209 — Specify temporal coordination and the `pqc-time` boundary
 
 - **Status:** Done (Sprint 1, ADR-0010) · **Priority:** P0 · **Depends on:** ADR-0008
 - **Note:** The design is recorded in
@@ -514,7 +514,7 @@ implementation before this gate.
     decisions; no freshness or authenticity guarantee is claimed from time.
   - Design restates and tests that time is never used as key, seed, nonce, IV,
     salt, or entropy.
-  - A decision records whether `ace-time` is justified as a separate crate and
+  - A decision records whether `pqc-time` is justified as a separate crate and
     its provisional dependencies.
   - No temporal engine is implemented in this item.
 
@@ -532,7 +532,7 @@ implementation before this gate.
     vetted providers; no automatic re-encryption is implied.
   - Rules for old-data access, orphaned data, missing lineage, and conflicting
     state are specified.
-  - A decision records whether the capability lives in proposed `ace-lifecycle`
+  - A decision records whether the capability lives in proposed `pqc-lifecycle`
     or another reviewed component.
   - No evolution implementation is added in this item.
 
@@ -565,7 +565,7 @@ design.
     the approved classical and post-quantum operations.
   - Versions are pinned; `Cargo.lock`, licenses, advisories, and sources pass
     `cargo-deny`.
-  - `ace-core` remains dependency-free.
+  - `pqc-core` remains dependency-free.
 
 ### PB-302 — Implement operation adapters behind the provider boundary
 
@@ -610,11 +610,11 @@ design.
 - **Acceptance criteria:**
   - Implementation follows the approved specification; deviations require ADR
     or spec update and review.
-  - Protocol code lives in the reviewed component (proposed `ace-protocol` or
+  - Protocol code lives in the reviewed component (proposed `pqc-protocol` or
     an accepted alternative), not inside policy, state, or provider adapters.
   - Session transcript/domain separation and no-fallback behavior are covered by
     tests, including downgrade attempts.
-  - No secret material enters `ace-state` records, plans, sessions, or logs.
+  - No secret material enters `pqc-state` records, plans, sessions, or logs.
 
 ### PB-306 — Build an interoperability harness
 
@@ -703,9 +703,9 @@ material may enter metadata records.
 - **Acceptance criteria:**
   - ADR and interface define opaque secret handles, ownership, zeroization,
     error handling, and caller-supplied OS keystore/HSM integration points.
-  - A decision records whether the boundary is proposed `ace-custody` or an
+  - A decision records whether the boundary is proposed `pqc-custody` or an
     accepted alternative.
-  - The interface prohibits secret material from entering `ace-state`,
+  - The interface prohibits secret material from entering `pqc-state`,
     orchestration plans, session metadata, and evaluation reports.
   - Secret generation/use uses approved randomness only; time is not an input
     to secret generation.
@@ -735,17 +735,17 @@ material may enter metadata records.
     prove erasure.
   - Recovery/re-protection effects are listed with explicit limits.
 
-### PB-406 — Implement deterministic temporal coordination (`ace-time` candidate)
+### PB-406 — Implement deterministic temporal coordination (`pqc-time` candidate)
 
 - **Status:** In progress (Sprint 1 core implemented) · **Priority:** P0 · **Depends on:** PB-209
-- **Progress:** `ace-time` is implemented with explicit timestamps, durations,
+- **Progress:** `pqc-time` is implemented with explicit timestamps, durations,
   half-open validity windows, explicit grace periods, validated epoch
-  schedules, and fail-closed clock coordinator; `ace-engine` evaluates
-  temporal policies against validated contexts; `ace-sim` produces
+  schedules, and fail-closed clock coordinator; `pqc-engine` evaluates
+  temporal policies against validated contexts; `pqc-sim` produces
   deterministic temporal traces; tests cover boundaries, rollback, drift,
   missing time, invalid schedules, and deterministic replay. Lifecycle-specific
-  cryptoperiods and session/key deadlines remain pending `ace-lifecycle` and
-  `ace-session` designs.
+  cryptoperiods and session/key deadlines remain pending `pqc-lifecycle` and
+  `pqc-session` designs.
 - **Acceptance criteria:**
   - Pure crate/module evaluates validity windows, effective dates,
     cryptoperiods, schedules, deadlines, and grace periods from explicit public
@@ -756,10 +756,10 @@ material may enter metadata records.
     rollover, and simulated skew/rollback per the design.
   - Documentation states time assumptions and limits; time is explicitly not
     an entropy or freshness guarantee.
-  - If a separate `ace-time` crate is created, it is added by ADR and the
+  - If a separate `pqc-time` crate is created, it is added by ADR and the
     workspace dependency rules are updated.
 
-### PB-407 — Implement key evolution metadata and planning (`ace-lifecycle` candidate)
+### PB-407 — Implement key evolution metadata and planning (`pqc-lifecycle` candidate)
 
 - **Status:** Planned · **Priority:** P0 · **Depends on:** PB-210, PB-401
 - **Acceptance criteria:**
@@ -772,7 +772,7 @@ material may enter metadata records.
     typed errors; it never holds secret material.
   - Tests cover lineage cycles, missing successors, premature retirement,
     revoked/compromised propagation, and old-data access cases.
-  - If a separate `ace-lifecycle` crate is created, it is added by ADR.
+  - If a separate `pqc-lifecycle` crate is created, it is added by ADR.
 
 ### PB-408 — Define and implement metadata–custody coordination
 
@@ -793,8 +793,8 @@ material may enter metadata records.
 - **Acceptance criteria:**
   - A storage ADR decides whether concrete backend(s) live in separate crates
     (proposed) or elsewhere, with names, dependencies, and default features.
-  - Backend crate(s) depend on `ace-state` without pushing storage dependencies
-    into `ace-core` or `ace-state`'s pure contract.
+  - Backend crate(s) depend on `pqc-state` without pushing storage dependencies
+    into `pqc-core` or `pqc-state`'s pure contract.
   - Backend passes the shared conformance suite and `cargo-deny`; no hosted or
     network service is required by default.
 
@@ -833,13 +833,13 @@ enters the core.
 ### PB-503 — Expand deterministic simulation scenarios and reports
 
 - **Status:** In progress (Sprint 1 temporal scenarios) · **Priority:** P1 · **Depends on:** PB-501
-- **Progress:** `ace-sim` supports temporal scenarios with explicit scheduled
+- **Progress:** `pqc-sim` supports temporal scenarios with explicit scheduled
   and observed timestamps, epoch schedules, policy identifiers, catalog
   availability changes, epoch transitions, deterministic structured traces,
   and deterministic text rendering. Lifecycle, session, recovery, and future
   peer-capability scenarios remain pending.
 - **Acceptance criteria:**
-  - `ace-sim` scenarios cover policy matrix combinations, temporal schedules
+  - `pqc-sim` scenarios cover policy matrix combinations, temporal schedules
     and edge times, key evolution, session lifecycles, recovery plans, failure
     cases, and future peer-capability inputs.
   - Simulation remains deterministic, offline, clock-free, crypto-free, and
@@ -872,7 +872,7 @@ enters the core.
   - No example profile is labeled recommended for all users, and no
     quantum-resistance claim is made.
 
-### PB-506 — Implement session lifecycle engine (`ace-session` candidate)
+### PB-506 — Implement session lifecycle engine (`pqc-session` candidate)
 
 - **Status:** Planned · **Priority:** P0 · **Depends on:** PB-208, PB-305, PB-406, PB-407
 - **Acceptance criteria:**
@@ -886,14 +886,14 @@ enters the core.
     fail closed.
   - Tests cover the full transition matrix, boundary times, failure paths, and
     deterministic replay.
-  - If a separate `ace-session` crate is created, it is added by ADR.
+  - If a separate `pqc-session` crate is created, it is added by ADR.
 
 ### PB-507 — Implement compromise recovery orchestration
 
 - **Status:** Planned · **Priority:** P0 · **Depends on:** PB-208, PB-506
 - **Acceptance criteria:**
   - Recovery accepts explicit caller/operator compromise or failure signals;
-    docs state ACE does not detect compromise or guarantee recovery.
+    docs state PQC does not detect compromise or guarantee recovery.
   - Containment, revocation/compromise propagation, session termination,
     successor activation, re-establishment planning, and recovery verification
     steps follow the accepted design and integrate with custody/state safely.
@@ -992,7 +992,7 @@ and explicitly scoped pilots that do not claim production readiness.
   - No release is labeled production-ready unless the checklist is met and
     independently reviewed.
 
-### PB-607 — Build reproducible benchmarking harness (`ace-bench` candidate)
+### PB-607 — Build reproducible benchmarking harness (`pqc-bench` candidate)
 
 - **Status:** Planned · **Priority:** P0 · **Depends on:** PB-302, PB-307, PB-506
 - **Acceptance criteria:**
@@ -1004,7 +1004,7 @@ and explicitly scoped pilots that do not claim production readiness.
     non-production and not part of production dependency paths.
   - Documentation states results are performance/cost evidence only, not
     side-channel or security evidence.
-  - If a separate `ace-bench` crate is created, it is added by ADR.
+  - If a separate `pqc-bench` crate is created, it is added by ADR.
 
 ### PB-608 — Run adversarial evaluation exercises
 

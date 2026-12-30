@@ -3,70 +3,70 @@
 version = 4
 
 [[package]]
-name = "ace-core"
+name = "pqc-core"
 version = "0.1.0"
 
 [[package]]
-name = "ace-engine"
+name = "pqc-engine"
 version = "0.1.0"
 dependencies = [
- "ace-core",
- "ace-pqc",
- "ace-state",
- "ace-testkit",
- "ace-time",
+ "pqc-core",
+ "pqc-pqc",
+ "pqc-state",
+ "pqc-testkit",
+ "pqc-time",
 ]
 
 [[package]]
-name = "ace-pqc"
+name = "pqc-pqc"
 version = "0.1.0"
 dependencies = [
- "ace-core",
+ "pqc-core",
 ]
 
 [[package]]
-name = "ace-sdk"
+name = "pqc-sdk"
 version = "0.1.0"
 dependencies = [
- "ace-core",
- "ace-engine",
- "ace-pqc",
- "ace-sim",
- "ace-state",
- "ace-testkit",
- "ace-time",
+ "pqc-core",
+ "pqc-engine",
+ "pqc-pqc",
+ "pqc-sim",
+ "pqc-state",
+ "pqc-testkit",
+ "pqc-time",
 ]
 
 [[package]]
-name = "ace-sim"
+name = "pqc-sim"
 version = "0.1.0"
 dependencies = [
- "ace-core",
- "ace-engine",
- "ace-pqc",
- "ace-state",
- "ace-testkit",
- "ace-time",
+ "pqc-core",
+ "pqc-engine",
+ "pqc-pqc",
+ "pqc-state",
+ "pqc-testkit",
+ "pqc-time",
 ]
 
 [[package]]
-name = "ace-state"
+name = "pqc-state"
 version = "0.1.0"
 dependencies = [
- "ace-core",
+ "pqc-core",
 ]
 
 [[package]]
-name = "ace-testkit"
+name = "pqc-testkit"
 version = "0.1.0"
 dependencies = [
- "ace-core",
- "ace-pqc",
+ "pqc-core",
+ "pqc-pqc",
 ]
 
 [[package]]
-name = "ace-time"
+name = "pqc-time"
 version = "0.1.0"
 dependencies = [
- "ace-core",
+ "pqc-core",
 ]

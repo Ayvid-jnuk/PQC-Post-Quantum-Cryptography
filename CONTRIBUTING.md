@@ -1,13 +1,13 @@
-# Contributing to ACE
+# Contributing to PQC
 
-Thank you for considering a contribution to ACE — Adaptive Cryptographic
-Engine. This project is an early engineering foundation for adaptive
-cryptographic orchestration across classical and post-quantum cryptography, with
-state and key evolution, temporal coordination, algorithm agility and security
-policy, session lifecycle and compromise recovery, and
-simulation/benchmarking/adversarial evaluation. PQC is a major capability, not
-the whole project. We welcome careful design discussion, documentation
-improvements, tests, and reviewed code.
+Thank you for considering a contribution to PQC — Post-Quantum Cryptography.
+This project is an early engineering foundation for adaptive cryptographic
+orchestration across classical and post-quantum cryptography, with state and
+key evolution, temporal coordination, algorithm agility and security policy,
+session lifecycle and compromise recovery, and
+simulation/benchmarking/adversarial evaluation. Post-quantum cryptography is a
+major capability, not the whole project. We welcome careful design discussion,
+documentation improvements, tests, and reviewed code.
 
 Please read this guide, [SECURITY.md](SECURITY.md), and the
 [security invariants](docs/security-invariants.md) before starting. By
@@ -72,8 +72,8 @@ cargo test --workspace --doc --all-features --locked
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features --locked
 
 # Run the runnable examples
-cargo run -p ace-sdk --example adaptive_selection --locked
-cargo run -p ace-sdk --example temporal_orchestration --locked
+cargo run -p pqc-sdk --example adaptive_selection --locked
+cargo run -p pqc-sdk --example temporal_orchestration --locked
 ```
 
 If `cargo-deny` is installed, also run:
@@ -107,8 +107,8 @@ operating systems, and `cargo-deny`. See
   simulation logic deterministic. Avoid clocks, RNG, I/O, and network access in
   those layers; pass time values in explicitly and never use time as entropy.
 - **Boundaries:** keep metadata free of secrets, keep protocol/provider code
-  out of policy and state crates, and keep `ace-sim`, `ace-bench`, and
-  `ace-testkit` out of production dependency paths.
+  out of policy and state crates, and keep `pqc-sim`, `pqc-bench`, and
+  `pqc-testkit` out of production dependency paths.
 - **Naming:** identifiers are lowercase ASCII slugs (`ml-kem-768`, not
   `ML-KEM-768`).
 
@@ -124,7 +124,7 @@ believe one is necessary:
    licensed. `deny.toml` currently allows MIT, Apache-2.0, BSD-2/3-Clause, ISC,
    Unicode-3.0, and Zlib; adding a license requires review.
 4. Pin an explicit version; wildcard versions are denied by `deny.toml`.
-5. Never add a dependency to `ace-core` without revisiting
+5. Never add a dependency to `pqc-core` without revisiting
    [ADR-0001](docs/adr/0001-workspace-and-crate-boundaries.md) and
    [ADR-0002](docs/adr/0002-core-independence-from-commercial-platform.md).
 6. Never add a dependency that contacts a service, requires a license key, or

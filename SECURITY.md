@@ -2,16 +2,16 @@
 
 ## Project status and guarantees
 
-ACE — Adaptive Cryptographic Engine is a **pre-alpha engineering foundation**
+PQC — Post-Quantum Cryptography is a **pre-alpha engineering foundation**
 for adaptive cryptographic orchestration across classical and post-quantum
 cryptography. Its long-term scope also covers cryptographic state and key
 evolution, temporal coordination, algorithm agility and security policy,
 session lifecycle and compromise recovery, and simulation, benchmarking, and
-adversarial evaluation. PQC is a major capability within that scope, not the
-whole project.
+adversarial evaluation. Post-quantum cryptography is a major capability within
+that scope, not the whole project.
 
 The current code contains metadata types, deterministic algorithm selection,
-explicit-input temporal coordination (`ace-time`), a metadata-only key state
+explicit-input temporal coordination (`pqc-time`), a metadata-only key state
 model, test fixtures, and deterministic static/temporal simulation with
 structured traces. It does **not** implement cryptographic primitives, key
 operations, orchestration execution, sessions, or encryption protocols, has
@@ -43,7 +43,7 @@ security boundaries, including:
   selection, or catalog-order dependence contrary to the documented contract.
 - **State flaws:** bypassing key lifecycle transitions, mutating immutable
   record metadata, or any path that causes secret key material to enter
-  `ace-state` types, orchestration plans, session metadata, or evaluation
+  `pqc-state` types, orchestration plans, session metadata, or evaluation
   reports.
 - **Temporal rule flaws:** deriving keys, seeds, nonces, or other secrets from
   time; treating public time as entropy or freshness proof; hidden clock reads

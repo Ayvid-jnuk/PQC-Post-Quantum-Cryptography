@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-30
-- **Deciders:** ACE maintainers (initial baseline)
+- **Deciders:** PQC maintainers (initial baseline)
 
 ## Context
 

@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-30
-- **Deciders:** ACE maintainers (initial baseline)
+- **Deciders:** PQC maintainers (initial baseline)
 
 ## Context
 
@@ -13,17 +13,17 @@ remain independent of any future paid API or commercial platform.
 
 ## Decision
 
-1. `ace-core` has no third-party dependencies and contains no telemetry,
+1. `pqc-core` has no third-party dependencies and contains no telemetry,
    licensing, network, or commercial types. It is MIT-licensed.
-2. Default builds of `ace-engine` and `ace-sdk` are offline libraries. They do
+2. Default builds of `pqc-engine` and `pqc-sdk` are offline libraries. They do
    not contact any service for policy, configuration, updates, or validation.
 3. All policy evaluation is local and caller-driven. There is no remote policy
    fetch, feature flag check, or kill switch.
 4. Any future hosted service, paid API, dashboard, or commercial product must
-   live outside the core crates and remain optional. Using ACE must never
+   live outside the core crates and remain optional. Using PQC must never
    require an account, license key, or proprietary component.
 5. Optional integrations must be additive, opt-in, off by default, and unable
-   to change `ace-core` semantics. If an optional integration cannot be removed
+   to change `pqc-core` semantics. If an optional integration cannot be removed
    without breaking basic use, it does not belong in this workspace.
 6. No "open-core" boundary may place security-relevant fixes or basic
    post-quantum functionality behind a paid tier.

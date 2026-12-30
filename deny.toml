@@ -1,4 +1,4 @@
-# cargo-deny configuration for ACE.
+# cargo-deny configuration for PQC.
 #
 # The workspace currently has no third-party dependencies. This file defines
 # the default supply-chain policy that every future dependency must satisfy.

@@ -11,7 +11,7 @@
 ## Purpose and status
 
 The project brief requires documentation of protocol design. At this stage,
-ACE has **no protocol design**. The initial foundation intentionally implements
+PQC has **no protocol design**. The initial foundation intentionally implements
 only metadata selection and metadata state.
 
 Protocols are one component of a broader vision: adaptive cryptographic
@@ -136,7 +136,7 @@ each property explicitly.
   that the record's status permits the operation.
 - Retirement, compromise, and rotation must have defined effects on active
   sessions and stored keying material.
-- Protocol code must never write secret material into `ace-state` metadata
+- Protocol code must never write secret material into `pqc-state` metadata
   records.
 
 ### 8. Testability and interoperability
@@ -151,7 +151,7 @@ each property explicitly.
 
 ### 9. Implementation and side-channel considerations
 
-- ACE must not implement primitives. All primitive operations must go through
+- PQC must not implement primitives. All primitive operations must go through
   reviewed adapters over vetted libraries.
 - Constant-time behavior for secret-dependent paths is a requirement on the
   adapter and protocol logic; it must be evaluated, not assumed.
@@ -200,7 +200,7 @@ each property explicitly.
 7. **Key custody:** How are private keys generated, represented, stored, and
    destroyed? Is the caller responsible for custody in early versions?
 8. **State:** Does the protocol require persistent session state, and if so
-   which parts may live in `ace-state` (metadata only) versus custody?
+   which parts may live in `pqc-state` (metadata only) versus custody?
 9. **Replay and rekeying:** What rekey, replay, and session-resumption rules are
    required, or are those out of scope?
 10. **Assurance language:** What may the project claim after review? Which

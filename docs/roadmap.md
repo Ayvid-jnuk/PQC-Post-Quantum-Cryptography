@@ -12,11 +12,12 @@ its exit criteria and backlog items are satisfied. Phases may overlap in
 research, but implementation gates are sequential. The detailed work items and
 acceptance criteria are in [product-backlog.md](product-backlog.md).
 
-ACE's scope is **adaptive cryptographic orchestration across classical and
+PQC's scope is **adaptive cryptographic orchestration across classical and
 post-quantum cryptography**, covering state and key evolution, temporal
 coordination, algorithm agility and security policy, session lifecycle and
-compromise recovery, and simulation/benchmarking/adversarial evaluation. PQC is
-a major capability in this roadmap, not the whole roadmap.
+compromise recovery, and simulation/benchmarking/adversarial evaluation.
+Post-quantum cryptography is a major capability in this roadmap, not the whole
+roadmap.
 
 > Nothing in this roadmap promises production readiness, certification,
 > quantum resistance, or a particular security level. Any real-world pilot
@@ -28,7 +29,7 @@ a major capability in this roadmap, not the whole roadmap.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Adaptive orchestration | Selection only | Operation contracts | Orchestration design | Planning kernel + plan binding | State/custody coordination | Policy/richer planning, SDK | Adversarial plans |
 | State and key evolution | Metadata lifecycle | — | Evolution design | — | Evolution model + workflows | Migration planning | Compromise-path evaluation |
-| Temporal coordination | Caller timestamps + Sprint 1 `ace-time` core and temporal selection simulation | — | Time design (core recorded in ADR-0010) | — | Temporal engine (core implemented in Sprint 1; lifecycle/session consumers pending) | Time-driven sessions/rekey | Clock-abuse evaluation |
+| Temporal coordination | Caller timestamps + Sprint 1 `pqc-time` core and temporal selection simulation | — | Time design (core recorded in ADR-0010) | — | Temporal engine (core implemented in Sprint 1; lifecycle/session consumers pending) | Time-driven sessions/rekey | Clock-abuse evaluation |
 | Classical + PQC integration | Metadata classes | Provider evaluation + naming | Hybrid/downgrade design | Vetted adapters + approved hybrids | — | Migration/deprecation policy | Adversarial provider tests |
 | Algorithm agility and policy | Postures + selection | Catalog metadata | Policy extension requirements | Plan binding | — | Versioned policy + migration | Claim/evidence review |
 | Session lifecycle and recovery | — | — | Session/recovery design | Operation prerequisites | Custody/time/state prerequisites | Session engine + recovery workflows | Replay/recovery evaluation |
@@ -49,12 +50,13 @@ a major capability in this roadmap, not the whole roadmap.
 ## Phase 0 — Engineering foundation and scope baseline (current)
 
 **Goal:** create a sound, honest skeleton on which the broader adaptive
-cryptographic engine can be built without architectural regret.
+cryptographic orchestration architecture can be built without architectural
+regret.
 
 Delivered in the baseline:
 
 - Seven-crate workspace with dependency direction enforced by CI for
-  `ace-core`.
+  `pqc-core`.
 - Domain vocabulary, provider metadata boundary, metadata-only state store,
   deterministic selection engine, SDK facade, simulation harness, and testkit.
 - README, license, contribution and security policies, architecture, threat
@@ -66,11 +68,11 @@ Delivered in the baseline:
   crate docs reframed around adaptive cryptographic orchestration; ADR-0007
   (scope), ADR-0008 (temporal coordination), and ADR-0009 (proposed component
   additions) accepted. No new crates or cryptographic behavior added.
-- Sprint 1 cross-phase slice (PB-015): deterministic `ace-time` crate with
+- Sprint 1 cross-phase slice (PB-015): deterministic `pqc-time` crate with
   explicit timestamps, windows, epochs, schedules, grace periods, and
   fail-closed clock validation ([ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md));
-  temporal policy integration in `ace-engine`; temporal scenarios and
-  structured traces in `ace-sim`; runnable `temporal_orchestration` example
+  temporal policy integration in `pqc-engine`; temporal scenarios and
+  structured traces in `pqc-sim`; runnable `temporal_orchestration` example
   with a static baseline; tests for determinism, boundaries, rollback, drift,
   missing time, invalid schedules, availability changes, policy changes, and
   fail-closed behavior. No cryptography, session/lifecycle engine, or other
@@ -88,14 +90,15 @@ Exit criteria:
       `deny.toml`.
 - [x] MSRV 1.85.0 check passes locally
       (`cargo +1.85.0 check --workspace --all-targets --all-features --locked`).
-- [x] Scope reassessment documented: PQC is a major capability, not the whole
-      purpose; seven capability areas and proposed components recorded.
+- [x] Scope reassessment documented: post-quantum cryptography is a major
+      capability, not the whole purpose; seven capability areas and proposed
+      components recorded.
 - [ ] First hosted CI run is green (pending repository hosting; nothing has
       been pushed).
 
 ## Phase 1 — Cryptographic substrate and provider-neutral integration
 
-**Goal:** decide which maintained library ecosystems satisfy ACE's classical
+**Goal:** decide which maintained library ecosystems satisfy PQC's classical
 and post-quantum needs, how the provider boundary should be named and
 structured, and what metadata and evidence future adapters must provide.
 
@@ -107,7 +110,7 @@ Activities:
   signatures, and hybrid-related components. Record dated evidence, audit
   scope, maintenance, `unsafe`/FFI, secret handling, failure semantics, license,
   MSRV, platform support, and validation scope.
-- Record the provider approach in an ADR, including whether `ace-pqc` remains
+- Record the provider approach in an ADR, including whether `pqc-pqc` remains
   the single provider boundary or is renamed/split into a neutral contract and
   class-specific adapters.
 - Define operation-level adapter requirements for classical and post-quantum
@@ -180,7 +183,7 @@ Activities:
   and policy binding.
 - Implement approved hybrid constructions only as specified and reviewed,
   using vetted libraries; never design a combiner ad hoc.
-- Implement deterministic orchestration planning in `ace-engine`: produce
+- Implement deterministic orchestration planning in `pqc-engine`: produce
   explainable plans from policy, context, catalog, metadata, explicit time, and
   session intent; reject mismatches rather than fall back.
 - Bind operation execution to selected plans and key records; fail closed on
@@ -202,14 +205,14 @@ Activities:
 - Design and implement a durable `StateStore` backend (in a separate backend
   crate if accepted by ADR) with concurrency, transactions, backup, and
   access-control expectations documented; extract shared contract tests.
-- Write the custody ADR and interface (proposed `ace-custody`): opaque secret
+- Write the custody ADR and interface (proposed `pqc-custody`): opaque secret
   handles, ownership, zeroization, caller-supplied OS keystore/HSM integration,
-  and prohibition of secret material in `ace-state`, plans, and sessions.
-- Extend the accepted temporal design and implemented `ace-time` core with
+  and prohibition of secret material in `pqc-state`, plans, and sessions.
+- Extend the accepted temporal design and implemented `pqc-time` core with
   lifecycle cryptoperiods and session/key deadline consumers once
-  `ace-lifecycle` and `ace-session` exist; evaluate schedules, windows,
+  `pqc-lifecycle` and `pqc-session` exist; evaluate schedules, windows,
   effective dates, and deadlines using explicit public time inputs only.
-- Implement the accepted key-evolution model (proposed `ace-lifecycle` or a
+- Implement the accepted key-evolution model (proposed `pqc-lifecycle` or a
   reviewed alternative): metadata versions, lineage, purposes, rotation,
   retirement, revocation, and compromise propagation plans.
 - Define and test metadata/custody coordination semantics: ordering,
@@ -238,15 +241,15 @@ Activities:
   to post-quantum and hybrid paths, without automatic unreviewed data
   re-protection or quantum-resistance claims.
 - Implement the accepted session lifecycle and compromise-recovery design
-  (proposed `ace-session`), including time-driven expiry and rekey triggers,
+  (proposed `pqc-session`), including time-driven expiry and rekey triggers,
   caller/operator compromise signals, containment, successor activation, and
   recovery plans with explicit limits.
 - Define non-secret session metadata persistence and retention rules.
 - Add policy validation and authoring guidance; any example profiles are marked
   as examples, not recommendations.
-- Review `ace-sdk` ergonomics and define versioning, deprecation, and feature
+- Review `pqc-sdk` ergonomics and define versioning, deprecation, and feature
   flag policies.
-- Expand `ace-sim` to deterministic temporal, lifecycle, session, recovery, and
+- Expand `pqc-sim` to deterministic temporal, lifecycle, session, recovery, and
   adversarial what-if scenarios while keeping it offline, clock-free, and
   crypto-free.
 
@@ -266,7 +269,7 @@ Activities:
 - Property-based tests, fuzzing, downgrade/replay/malformed-input suites, and
   mutation testing where practical; include temporal edge cases, stale
   sessions, compromise propagation, recovery failure, and key-evolution faults.
-- Build a reproducible benchmarking harness (proposed `ace-bench`) for
+- Build a reproducible benchmarking harness (proposed `pqc-bench`) for
   orchestration planning and approved provider/session operations, recording
   environment, versions, inputs, and limits; benchmark results are performance
   evidence only and exclude secrets.
@@ -293,7 +296,7 @@ justifies otherwise.
 - No protocol code before the Phase 2 review gate.
 - No cryptographic primitives or custom combiner/KDF/RNG code ever
   ([ADR-0003](adr/0003-no-custom-cryptography.md)).
-- No secret material in `ace-state`, orchestration plans, session metadata, or
+- No secret material in `pqc-state`, orchestration plans, session metadata, or
   evaluation reports; custody handles stay opaque.
 - No proposed crate is added without an accepted design ADR and its phase gate.
 - Time is public scheduling input, never a source of secret entropy; pure

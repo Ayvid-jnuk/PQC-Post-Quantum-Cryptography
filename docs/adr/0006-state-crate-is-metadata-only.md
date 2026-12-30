@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-30
-- **Deciders:** ACE maintainers (initial baseline)
+- **Deciders:** PQC maintainers (initial baseline)
 
 ## Context
 
@@ -16,11 +16,11 @@ been designed yet.
 
 ## Decision
 
-1. `ace-state` stores **non-secret metadata only**: `KeyId`, algorithm
+1. `pqc-state` stores **non-secret metadata only**: `KeyId`, algorithm
    identifier, `KeyStatus`, creation time, and optional expiry.
-2. No field, method, error, or serialization in `ace-state` accepts or returns
+2. No field, method, error, or serialization in `pqc-state` accepts or returns
    secret keys, seeds, shared secrets, or private key material.
-3. Timestamps are caller-supplied Unix epoch seconds. `ace-state` never reads a
+3. Timestamps are caller-supplied Unix epoch seconds. `pqc-state` never reads a
    clock.
 4. Lifecycle transitions follow the documented `KeyStatus` state machine;
    `algorithm` and `created_at_epoch_secs` are immutable after insertion.
@@ -53,7 +53,7 @@ been designed yet.
 
 ## Alternatives considered
 
-- **Store encrypted private keys in `ace-state`.** Rejected: requires a key
+- **Store encrypted private keys in `pqc-state`.** Rejected: requires a key
   custody design, adds plaintext-secret handling, and blurs responsibilities.
 - **No state at all yet.** Rejected: metadata lifecycle rules are needed to
   shape policy and protocol boundaries, and a tiny reference store is low risk.

@@ -1,8 +1,8 @@
-# ADR-0007: ACE scope is adaptive cryptographic orchestration
+# ADR-0007: PQC scope is adaptive cryptographic orchestration
 
 - **Status:** Accepted
 - **Date:** 2026-12-30
-- **Deciders:** ACE maintainers (scope reassessment)
+- **Deciders:** PQC maintainers (scope reassessment)
 - **Related:** [ADR-0001](0001-workspace-and-crate-boundaries.md),
   [ADR-0003](0003-no-custom-cryptography.md),
   [ADR-0004](0004-defer-protocol-implementation.md),
@@ -11,7 +11,7 @@
 
 ## Context
 
-The initial foundation described ACE mainly in terms of post-quantum
+The initial foundation described the project mainly in terms of post-quantum
 migration, algorithm selection, and metadata state. That framing was too
 narrow. It made post-quantum cryptography look like the project's purpose
 rather than one major capability, and it left several long-term
@@ -38,13 +38,13 @@ backlog, not the decision to start with a small, honest foundation.
 
 ## Decision
 
-1. **ACE is an adaptive cryptographic engine.** Its purpose is to coordinate
-   the use of classical and post-quantum cryptography under explicit security
-   policy, cryptographic state, and public scheduling inputs. It does so by
-   planning and orchestrating operations delegated to vetted libraries, not by
-   implementing cryptography itself.
+1. **PQC is a project for adaptive cryptographic orchestration.** Its purpose
+   is to coordinate the use of classical and post-quantum cryptography under
+   explicit security policy, cryptographic state, and public scheduling inputs.
+   It does so by planning and orchestrating operations delegated to vetted
+   libraries, not by implementing cryptography itself.
 
-2. **ACE has seven capability areas**, all in scope for the long-term project:
+2. **PQC has seven capability areas**, all in scope for the long-term project:
 
    - adaptive cryptographic orchestration;
    - cryptographic state and key evolution;
@@ -55,16 +55,17 @@ backlog, not the decision to start with a small, honest foundation.
    - session lifecycle and compromise recovery;
    - simulation, benchmarking, and adversarial evaluation.
 
-3. **Post-quantum cryptography is a major capability within ACE, not the whole
-   purpose.** PQC providers, hybrid constructions, and migration policy are
-   first-class concerns. They sit alongside classical symmetric and asymmetric
-   algorithms, key derivation, and all other provider-backed operations under
-   the same policy, orchestration, state, and evaluation architecture.
+3. **Post-quantum cryptography is a major capability within the project, not
+   the whole purpose.** PQC providers, hybrid constructions, and migration
+   policy are first-class concerns. They sit alongside classical symmetric and
+   asymmetric algorithms, key derivation, and all other provider-backed
+   operations under the same policy, orchestration, state, and evaluation
+   architecture.
 
 4. **The existing seven crates are preserved for now.** Their implemented
    behavior and dependency boundaries remain as accepted in
    [ADR-0001](0001-workspace-and-crate-boundaries.md). Crate descriptions and
-   documentation are broadened to match this decision. `ace-pqc` is the
+   documentation are broadened to match this decision. `pqc-pqc` is the
    current provider boundary for all algorithm classes despite its historical
    name; a provider-neutral rename or split is to be evaluated before provider
    adapters are adopted (Phase 1).
@@ -81,7 +82,7 @@ backlog, not the decision to start with a small, honest foundation.
    entropy.
 
 7. **Claims remain bounded.** Supporting classical and post-quantum algorithms
-   is integration, not a security proof. ACE does not claim quantum resistance,
+   is integration, not a security proof. PQC does not claim quantum resistance,
    cryptographic security levels beyond what a provider documents, audit,
    certification, or production readiness. Conditional language such as "if the
    provider implementation and parameters are sound" is still not a guarantee.
@@ -102,7 +103,7 @@ backlog, not the decision to start with a small, honest foundation.
 ### Positive
 
 - The project's self-description matches its original vision and no longer
-  presents PQC migration as the entire product.
+  presents post-quantum cryptography migration as the entire product.
 - Missing architectural concerns get explicit homes, owners, and gates instead
   of being implicit in "future work".
 - PQC remains prominent without crowding out classical integration, temporal
@@ -114,20 +115,20 @@ backlog, not the decision to start with a small, honest foundation.
 
 - The project surface is larger and the roadmap is longer. Focus must come
   from phase gates, not from dropping capabilities from the vision.
-- Several proposed components (`ace-time`, `ace-lifecycle`, `ace-session`,
-  `ace-protocol`, `ace-custody`, `ace-bench`) increase coordination cost and
+- Several proposed components (`pqc-time`, `pqc-lifecycle`, `pqc-session`,
+  `pqc-protocol`, `pqc-custody`, `pqc-bench`) increase coordination cost and
   may be revised before implementation.
 - Broader scope increases the risk of vague or overbroad claims; documentation,
   review, and the threat model must work harder.
-- Naming debt remains: `ace-pqc` no longer describes all provider classes, and
-  `ace-sim` may eventually need to grow alongside `ace-bench`.
+- Naming debt remains: `pqc-pqc` no longer describes all provider classes, and
+  `pqc-sim` may eventually need to grow alongside `pqc-bench`.
 
 ## Alternatives considered
 
-- **Keep PQC migration and selection as the project identity.** Rejected: it
-  understates the original vision, leaves orchestration, time, evolution,
-  sessions, and recovery without architectural direction, and encourages
-  PQC-only thinking.
+- **Keep post-quantum cryptography migration and selection as the project
+  identity.** Rejected: it understates the original vision, leaves
+  orchestration, time, evolution, sessions, and recovery without architectural
+  direction, and encourages PQC-only thinking.
 - **Rewrite the workspace immediately around new crates.** Rejected: the
   existing foundation is small, tested, and useful; speculative crates would
   freeze APIs before the Phase 1–2 designs exist.

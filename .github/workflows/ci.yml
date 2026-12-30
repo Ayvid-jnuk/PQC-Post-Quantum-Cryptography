@@ -38,14 +38,14 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
-      - name: Verify ace-core has no normal dependencies
+      - name: Verify pqc-core has no normal dependencies
         shell: bash
         run: |
           set -euo pipefail
-          lines="$(cargo tree --package ace-core --edges normal --prefix none | wc -l | tr -d ' ')"
+          lines="$(cargo tree --package pqc-core --edges normal --prefix none | wc -l | tr -d ' ')"
           if [[ "$lines" -ne 1 ]]; then
-            echo "::error::ace-core must remain dependency-free."
-            cargo tree --package ace-core --edges normal
+            echo "::error::pqc-core must remain dependency-free."
+            cargo tree --package pqc-core --edges normal
             exit 1
           fi
 
