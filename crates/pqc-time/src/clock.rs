@@ -190,8 +190,9 @@ impl TemporalCoordinator {
             }
         }
 
-        if let Some(last_accepted) = self.last_accepted
-            && observed < last_accepted
+        if let Some(last_accepted) = self
+            .last_accepted
+            .filter(|last_accepted| observed < *last_accepted)
         {
             return Err(TemporalError::ClockRollback {
                 last_accepted,

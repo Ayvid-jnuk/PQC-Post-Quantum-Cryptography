@@ -37,9 +37,7 @@ impl ValidityWindow {
     /// Returns [`TemporalError::InvalidWindow`] if `end` is not strictly later
     /// than `start`.
     pub fn new(start: Timestamp, end: Option<Timestamp>) -> Result<Self, TemporalError> {
-        if let Some(end) = end
-            && end <= start
-        {
+        if let Some(end) = end.filter(|end| *end <= start) {
             return Err(TemporalError::InvalidWindow { start, end });
         }
         Ok(Self { start, end })
