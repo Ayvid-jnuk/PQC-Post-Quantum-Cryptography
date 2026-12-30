@@ -12,9 +12,24 @@
 //!
 //! The simulator is a thin harness around caller-supplied evaluation logic. It
 //! performs no cryptography, no I/O, no network access, no clock reads, and no
-//! wall-clock timing. Time, when added, must be an explicit scenario input and
-//! never a source of entropy. It is not a security evaluation, a formal
-//! analysis, a benchmark, or evidence that a policy or workflow is safe.
+//! wall-clock timing. Time, when used, is an explicit scenario input and never
+//! a source of entropy. It is not a security evaluation, a formal analysis, a
+//! benchmark, or evidence that a policy or workflow is safe.
+//!
+//! Two simulation surfaces are available:
+//!
+//! - Static selection scenarios ([`Scenario`], [`run_scenarios`],
+//!   [`run_with_engine`]).
+//! - Temporal scenarios ([`TemporalScenario`], [`TemporalStep`],
+//!   [`run_temporal_scenario`]) that progress through explicit epochs with
+//!   changing contexts, policy identifiers, and algorithm catalogs, and
+//!   produce structured, reproducible traces.
+//!
+//! Temporal scenarios validate each explicit time observation through
+//! `ace-time` before policy evaluation and selection. Missing timestamps, clock
+//! rollback, excess drift, and out-of-schedule timestamps fail closed with a
+//! recorded [`TemporalError`](ace_time::TemporalError) and never fall back to a
+//! previous time or algorithm.
 //!
 //! ## Status
 //!
@@ -23,6 +38,13 @@
 use ace_core::{AlgorithmFamily, SecurityContext};
 use ace_engine::{Engine, EngineError, Policy, Selection};
 use ace_pqc::Provider;
+
+mod temporal;
+
+pub use temporal::{
+    EpochTransition, TemporalScenario, TemporalSimulationReport, TemporalStep, TemporalStepOutcome,
+    TemporalTraceEntry, run_temporal_scenario,
+};
 
 /// One named policy-selection scenario.
 #[derive(Debug, Clone, PartialEq, Eq)]

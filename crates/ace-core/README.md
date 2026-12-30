@@ -22,10 +22,12 @@ with classical ones, not as the crate's organizing purpose.
 
 ## Planned evolution
 
-Additive vocabulary for temporal inputs, orchestration intent/plans, key
-evolution, sessions, and richer policy is proposed in
-[ADR-0009](../../docs/adr/0009-proposed-component-additions.md). None of it
-exists yet.
+Additive vocabulary for orchestration intent/plans, key evolution, sessions,
+and richer policy is proposed in
+[ADR-0009](../../docs/adr/0009-proposed-component-additions.md). Temporal
+types live in the dedicated pure
+[`ace-time`](../ace-time/README.md) crate instead of being added here
+([ADR-0010](../../docs/adr/0010-deterministic-temporal-coordination-crate.md)).
 
 ## Non-responsibilities
 

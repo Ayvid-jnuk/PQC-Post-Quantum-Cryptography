@@ -17,6 +17,7 @@ just outcomes.
 | [0007](0007-adaptive-cryptographic-orchestration-scope.md) | ACE scope is adaptive cryptographic orchestration | Accepted | 2026-12-30 |
 | [0008](0008-temporal-coordination-as-public-input.md) | Temporal coordination is public scheduling input | Accepted | 2026-12-30 |
 | [0009](0009-proposed-component-additions.md) | Proposed component additions for the broader ACE scope | Accepted | 2026-12-30 |
+| [0010](0010-deterministic-temporal-coordination-crate.md) | Deterministic temporal coordination crate (`ace-time`) | Accepted | 2026-12-30 |
 
 ## Format
 

@@ -14,6 +14,7 @@ dependencies = [
  "ace-pqc",
  "ace-state",
  "ace-testkit",
+ "ace-time",
 ]
 
 [[package]]
@@ -30,8 +31,10 @@ dependencies = [
  "ace-core",
  "ace-engine",
  "ace-pqc",
+ "ace-sim",
  "ace-state",
  "ace-testkit",
+ "ace-time",
 ]
 
 [[package]]
@@ -43,6 +46,7 @@ dependencies = [
  "ace-pqc",
  "ace-state",
  "ace-testkit",
+ "ace-time",
 ]
 
 [[package]]
@@ -58,4 +62,11 @@ version = "0.1.0"
 dependencies = [
  "ace-core",
  "ace-pqc",
+]
+
+[[package]]
+name = "ace-time"
+version = "0.1.0"
+dependencies = [
+ "ace-core",
 ]

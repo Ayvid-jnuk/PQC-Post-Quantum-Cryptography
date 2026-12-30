@@ -10,12 +10,12 @@ session lifecycle and compromise recovery, and simulation, benchmarking, and
 adversarial evaluation. PQC is a major capability within that scope, not the
 whole project.
 
-The current code contains metadata types, deterministic algorithm selection, a
-metadata-only key state model, test fixtures, and deterministic selection
-simulation. It does **not** implement cryptographic primitives, key operations,
-orchestration execution, temporal evaluation, sessions, or encryption
-protocols, has not been independently audited, and must **not** be used to
-protect real data.
+The current code contains metadata types, deterministic algorithm selection,
+explicit-input temporal coordination (`ace-time`), a metadata-only key state
+model, test fixtures, and deterministic static/temporal simulation with
+structured traces. It does **not** implement cryptographic primitives, key
+operations, orchestration execution, sessions, or encryption protocols, has
+not been independently audited, and must **not** be used to protect real data.
 
 No security guarantee, quantum-resistance claim, certification, production
 support, or response-time commitment is offered. See
@@ -45,10 +45,11 @@ security boundaries, including:
   record metadata, or any path that causes secret key material to enter
   `ace-state` types, orchestration plans, session metadata, or evaluation
   reports.
-- **Temporal rule flaws (once implemented):** deriving keys, seeds, nonces, or
-  other secrets from time; treating public time as entropy or freshness proof;
-  hidden clock reads in pure layers; or temporal behavior that bypasses the
-  documented skew/rollback assumptions.
+- **Temporal rule flaws:** deriving keys, seeds, nonces, or other secrets from
+  time; treating public time as entropy or freshness proof; hidden clock reads
+  in pure layers; bypassing documented fail-closed missing-time, drift,
+  rollback, or schedule checks; or state advancing after a rejected temporal
+  observation.
 - **Orchestration, session, and recovery flaws (once implemented):** plan
   tampering or substitution, skipped steps, stale or expired session
   acceptance, incomplete compromise propagation, premature recovery, or

@@ -10,11 +10,14 @@
 
 ## Read this first
 
-ACE currently implements **metadata selection, a metadata-only key state model,
-and deterministic selection simulation only**. It does not orchestrate
-multi-step operations, evaluate schedules, manage sessions, encrypt,
-authenticate, sign, exchange keys, generate keys, or store secret material.
-Therefore:
+ACE currently implements **metadata selection, a minimal deterministic temporal
+coordination layer (`ace-time`), metadata-only key state, and deterministic
+selection/temporal simulation with structured traces**. It does not orchestrate
+multi-step operations, manage sessions, encrypt, authenticate, sign, exchange
+keys, generate keys, or store secret material. Temporal evaluation covers
+explicit windows, epochs, schedules, grace periods, and fail-closed missing
+time/rollback/drift/schedule checks, not authenticated time or lifecycle/session
+deadlines. Therefore:
 
 - There is **no runtime data-protection security claim** to evaluate yet.
 - The threats below describe what a future adaptive cryptographic engine must
@@ -135,8 +138,8 @@ Status labels:
 | T-12 | **Denial of service or resource exhaustion.** Future parsers, planners, schedulers, or protocol handlers process oversized or malicious inputs. | Availability loss | **Not addressed:** no protocol, scheduler, or untrusted input parser exists. Identifier constructors bound input length. | Fuzzing, size limits, bounded planning/scheduling, and resource limits as part of design. |
 | T-13 | **Randomness failure.** Future key generation or encapsulation uses weak, repeated, or predictable randomness. | Key compromise | **Not addressed:** current code uses no randomness. | Providers must source randomness from approved OS/library facilities through reviewed adapters; ACE must not implement an RNG or use time as an entropy source. |
 | T-14 | **Metadata confidentiality.** Key identifiers, algorithm choices, lifecycle timestamps, session metadata, and plans can reveal operational information even without secret key material. | Reconnaissance, privacy | **Not addressed:** the in-memory store is unencrypted and unprotected. | Treat production metadata and plans as potentially sensitive in future storage and logging design. |
-| T-15 | **Time manipulation, skew, or rollback.** An attacker, misconfigured host, or drifting clock causes expiry, rotation, rekey, validity, or recovery windows to be evaluated incorrectly. | Stale keys or sessions accepted; premature deletion; failed recovery; policy bypass | **Not addressed:** current code only stores caller-supplied timestamps and never evaluates them. | Temporal design (PB-209) must document trust assumptions, skew/rollback behavior, fail-closed/grace policy, and tests (T-15/T-16). Public time is not an authentication oracle. |
-| T-16 | **Time used as secret entropy or freshness proof.** A timestamp, duration, or scheduling counter is used as a key, seed, nonce, IV, salt, or as unverified proof of freshness. | Predictable or reused secrets; replay | **Foundation measure (rule):** no randomness or nonce generation exists; ADR-0008 and invariants forbid deriving secrets from time and require explicit time inputs. | Provider randomness review (T-13); code review and tests must reject time-derived secret inputs when operations exist. |
+| T-15 | **Time manipulation, skew, or rollback.** An attacker, misconfigured host, or drifting clock causes expiry, rotation, rekey, validity, or recovery windows to be evaluated incorrectly. | Stale keys or sessions accepted; premature deletion; failed recovery; policy bypass | **Partial foundation measure:** `ace-time` fails closed on missing time, rollback relative to last accepted time, drift beyond caller-configured tolerance against an optional expected time, and out-of-schedule timestamps; rejected observations do not advance state. Temporal policy evaluation and simulation traces use validated contexts ([ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md)). | Remaining: time is still public and unauthenticated; callers must supply accurate expected timestamps/tolerances; cross-node disagreement and lifecycle/session enforcement need design at their gates. Public time is not an authentication oracle. |
+| T-16 | **Time used as secret entropy or freshness proof.** A timestamp, duration, or scheduling counter is used as a key, seed, nonce, IV, salt, or as unverified proof of freshness. | Predictable or reused secrets; replay | **Foundation measure:** no randomness, nonce, or secret generation exists; `ace-time` performs no entropy derivation and ADR-0008/ADR-0010 and invariants forbid deriving secrets from time. | Provider randomness review (T-13); code review and tests must reject time-derived secret inputs when operations exist. Temporal context is not a freshness proof. |
 | T-17 | **Orchestration composition error or plan tampering.** Steps are skipped, reordered, mismatched to keys/descriptors, or combined inconsistently (for example nonce reuse, missing domain separation, incompatible parameters). | Loss of confidentiality/integrity, insecure fallback | **Not addressed:** only single-step metadata selection exists; no plans exist. | Orchestration design (PB-207) must define deterministic plans, binding to descriptors/keys, fail-closed validation, and explainability; tests for substitution and skipped steps. |
 | T-18 | **Session lifecycle confusion and replay.** Expired, closed, failed, or stale sessions continue to be accepted; rekey or re-establishment is skipped; old messages are replayed. | Unauthorized access, data exposure, desynchronization | **Not addressed:** no session concept or protocol exists. | Session lifecycle design (PB-208) and adversarial tests (PB-601) must cover transitions, time boundaries, replay, and re-establishment semantics. |
 | T-19 | **Compromise propagation and recovery failure.** Compromised keys or sessions remain usable; recovery is declared complete prematurely; partial recovery leaves split-brain or orphaned state. | Continued attacker access after response | **Not addressed:** lifecycle has a `Compromised` status for metadata, but no session concept, revocation propagation, or recovery workflow exists. | Key evolution (PB-210), recovery design (PB-208), workflows (PB-405, PB-407, PB-507) must define containment, propagation, successor activation, and explicit limits. ACE cannot detect compromise by itself. |
@@ -155,8 +158,10 @@ Status labels:
 - The in-memory store is used only in tests, examples, and ephemeral local
   prototypes.
 - Time supplied to ACE is public scheduling input. It may be wrong or
-  manipulated; no decision may treat it as secret, as entropy, or as sufficient
-  proof of freshness without a designed protocol mechanism.
+  manipulated; `ace-time` validates explicit observations against the
+  coordinator's last accepted time, schedule, and configured drift tolerance,
+  but no decision may treat time as secret, as entropy, or as sufficient proof
+  of freshness without a designed protocol mechanism.
 - ACE does not detect provider compromise, key compromise, or session
   compromise on its own. Recovery depends on explicit caller/operator signals
   and reviewed procedures to be designed.

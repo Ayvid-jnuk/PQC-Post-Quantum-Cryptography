@@ -9,6 +9,12 @@ Policy evaluation and orchestration planning boundary for ACE.
   automatically.
 - `Engine<P, S>`: owns a provider catalog and a metadata state store, and
   performs deterministic algorithm selection.
+- `TemporalPolicy`: maps a `SecurityContext`, `AlgorithmFamily`, and a
+  validated `TemporalContext` from `ace-time` to a `PolicyPosture`. Closures
+  with the matching signature implement it automatically.
+- `Engine::select_algorithm_at`: temporal counterpart of `select_algorithm`;
+  it uses the same filtering and ranking with a posture produced by a
+  `TemporalPolicy`.
 - `Selection`: the selected descriptor plus the posture that produced it.
 
 ## Selection contract
@@ -22,6 +28,14 @@ Policy evaluation and orchestration planning boundary for ACE.
    identifier.
 4. Return the first candidate, or `EngineError::NoEligibleAlgorithm`.
 
+## Temporal selection
+
+`select_algorithm_at` takes a `TemporalContext` that can only be produced by a
+successful `ace-time` `TemporalCoordinator` evaluation. Missing timestamps,
+clock rollback, excess drift, and out-of-schedule timestamps fail closed in
+`ace-time` before policy evaluation or selection runs. The engine itself never
+reads a clock and never evaluates schedules or derives entropy from time.
+
 ## Broader scope (not implemented)
 
 ACE's target is adaptive cryptographic orchestration across classical and
@@ -33,6 +47,6 @@ explainable plan across providers, protocols, lifecycle, and sessions
 it into an orchestrator crate.
 
 Selection remains metadata planning only. The engine does not implement
-cryptography, execute protocol operations, negotiate with peers, evaluate
-schedules, manage sessions, read clocks, verify provider claims, or handle
-secrets. Time enters only as an explicit future input, never as entropy.
+cryptography, execute protocol operations, negotiate with peers, manage
+sessions, read clocks, verify provider claims, or handle secrets. Time enters
+only through `ace-time` as an explicit input, never as entropy.

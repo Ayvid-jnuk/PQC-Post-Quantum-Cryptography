@@ -10,7 +10,8 @@
   [0006](adr/0006-state-crate-is-metadata-only.md),
   [0007](adr/0007-adaptive-cryptographic-orchestration-scope.md),
   [0008](adr/0008-temporal-coordination-as-public-input.md),
-  [0009](adr/0009-proposed-component-additions.md)
+  [0009](adr/0009-proposed-component-additions.md),
+  [0010](adr/0010-deterministic-temporal-coordination-crate.md)
 
 ## Purpose of this document
 
@@ -37,11 +38,11 @@ the organizing principle for every layer.
 | --- | --- | --- | --- |
 | **Adaptive cryptographic orchestration** | Compile policy, context, state, time, and intent into explicit, deterministic plans; coordinate approved operations, sessions, and recovery without executing primitives in planning code | One-step selection implemented in `ace-engine`; multi-step orchestration proposed | `ace-engine` (orchestration planning), proposed `ace-session`, `ace-protocol` |
 | **Cryptographic state and key evolution** | Non-secret records and planning for key versions, lineage, purposes, rotation, retirement, revocation, compromise propagation, and re-protection | Minimal record + status machine implemented in `ace-state`; evolution model proposed | `ace-state` (records/storage contract), proposed `ace-lifecycle` |
-| **Temporal coordination** | Deterministic evaluation of effective dates, validity windows, cryptoperiods, rotation/rekey schedules, session lifetimes, deadlines, and grace periods using public time input | Caller-supplied timestamps stored in key records; no temporal evaluation exists | Proposed `ace-time`; vocabulary may begin in `ace-core` |
+| **Temporal coordination** | Deterministic evaluation of effective dates, validity windows, cryptoperiods, rotation/rekey schedules, session lifetimes, deadlines, and grace periods using public time input | Deterministic `ace-time` windows, epochs, schedules, grace periods, and fail-closed clock validation; temporal policy evaluation in `ace-engine`; temporal simulation traces in `ace-sim` | `ace-time`; lifecycle/session consumers via `ace-engine`, future `ace-lifecycle`, `ace-session` |
 | **Classical and post-quantum integration** | One provider boundary for classical symmetric/asymmetric algorithms, KDFs, post-quantum algorithms, and approved hybrid constructions | Metadata catalog accepts `Classical`, `PostQuantum`, and `Hybrid` classes; no operations or adapters | `ace-pqc` today; provider-neutral rename/split to be decided in Phase 1 |
 | **Algorithm agility and security policy** | Explicit postures, deterministic ordering, no hidden defaults or silent fallback, versioned policy inputs, deprecation and migration planning | `Policy` trait, four postures, deterministic selection, active-only filtering implemented | `ace-core` (policy vocabulary), `ace-engine` (evaluation), `ace-sdk` facade |
 | **Session lifecycle and compromise recovery** | State machine and plans for establishment, active use, rekey, expiry, close, failure, containment, recovery, and re-establishment | Not implemented; no session types exist | Proposed `ace-session`, with `ace-protocol`, `ace-lifecycle`, `ace-custody`, `ace-time` |
-| **Simulation, benchmarking, and adversarial evaluation** | Deterministic what-if simulation; reproducible measurement of real implementations; adversarial scenario corpus and review | Deterministic selection simulation and fixtures implemented | `ace-sim` and `ace-testkit` expand; proposed `ace-bench`; evaluation program spans all layers |
+| **Simulation, benchmarking, and adversarial evaluation** | Deterministic what-if simulation; reproducible measurement of real implementations; adversarial scenario corpus and review | Deterministic selection and temporal simulation with structured traces, plus fixtures, implemented | `ace-sim` and `ace-testkit` expand; proposed `ace-bench`; evaluation program spans all layers |
 
 ## Design principles
 
@@ -88,7 +89,7 @@ the organizing principle for every layer.
 
 ## Current foundation (implemented)
 
-The workspace currently has seven crates. The dependency rules and original
+The workspace currently has eight crates. The dependency rules and original
 boundaries are recorded in
 [ADR-0001](adr/0001-workspace-and-crate-boundaries.md); their roles are
 broadened by
@@ -100,9 +101,10 @@ changing current behavior.
 | `ace-core` | Domain | **none** | IDs, metadata, context, postures, validation errors |
 | `ace-pqc` | Provider boundary | `ace-core` | Provider catalog trait for all algorithm classes; future vetted-library adapters |
 | `ace-state` | State | `ace-core` | Metadata-only key records, lifecycle rules, store contract |
-| `ace-engine` | Orchestration | `ace-core`, `ace-pqc`, `ace-state` | Policy evaluation and deterministic one-step selection |
-| `ace-sdk` | Facade | `ace-core`, `ace-pqc`, `ace-state`, `ace-engine` | Re-exports and common prelude; no added logic |
-| `ace-sim` | Simulation | `ace-core`, `ace-pqc`, `ace-engine` | Deterministic selection-scenario runner |
+| `ace-time` | Temporal | `ace-core` | Deterministic clock-free timestamps, durations, windows, epochs, schedules, and fail-closed temporal validation |
+| `ace-engine` | Orchestration | `ace-core`, `ace-pqc`, `ace-state`, `ace-time` | Policy evaluation, temporal policy evaluation, and deterministic one-step selection |
+| `ace-sdk` | Facade | `ace-core`, `ace-pqc`, `ace-state`, `ace-time`, `ace-engine` | Re-exports and common prelude; no added logic |
+| `ace-sim` | Simulation | `ace-core`, `ace-pqc`, `ace-time`, `ace-engine` | Deterministic static and temporal scenario runner with structured traces |
 | `ace-testkit` | Test support | `ace-core`, `ace-pqc` | Test provider and fixture helpers; not production code |
 
 ### Dependency rules
@@ -118,11 +120,13 @@ changing current behavior.
    name, it is not PQC-only; a rename/split to a provider-neutral boundary is a
    Phase 1 decision ([ADR-0009](adr/0009-proposed-component-additions.md)).
 4. **`ace-state` owns metadata state only.** It must not become a secret store.
-5. **`ace-engine` plans and orchestrates; it does not implement cryptography.**
+5. **`ace-time` is pure public scheduling logic.** It depends only on
+   `ace-core`, never reads clocks, and never derives secret material.
+6. **`ace-engine` plans and orchestrates; it does not implement cryptography.**
    It evaluates policy, filters and ranks declared metadata, and is the proposed
    home of deterministic orchestration planning.
-6. **`ace-sdk` adds no behavior.** It is a convenience and stability boundary.
-7. **`ace-sim`, `ace-bench`, and `ace-testkit` are non-production aids.** They
+7. **`ace-sdk` adds no behavior.** It is a convenience and stability boundary.
+8. **`ace-sim`, `ace-bench`, and `ace-testkit` are non-production aids.** They
    must never be reachable from production cryptography paths.
 
 Workspace lints enforce `unsafe_code = "forbid"`; CI verifies that `ace-core`
@@ -146,9 +150,10 @@ has no normal dependencies. See
   `PostQuantumRequired`, `HybridRequired`.
 
 `ace-core` does not verify that any descriptor is true. It defines vocabulary
-and local validation only. It currently contains no temporal, session,
-evolution, or orchestration-plan types; those are future additive vocabulary
-under proposed designs.
+and local validation only. Temporal vocabulary lives in the separate pure
+`ace-time` crate. It currently contains no session, evolution, or
+orchestration-plan types; those are future additive vocabulary under proposed
+designs.
 
 ### 2. Provider boundary (`ace-pqc`)
 
@@ -183,8 +188,10 @@ implemented; see proposed `ace-lifecycle` and `ace-session`. See
 ### 4. Policy selection (`ace-engine`)
 
 `Policy` maps `(&SecurityContext, AlgorithmFamily)` to `PolicyPosture`.
-`Engine<P, S>` owns a provider and a metadata state store and exposes
-`select_algorithm`.
+`TemporalPolicy` maps `(&SecurityContext, AlgorithmFamily, &TemporalContext)`
+to `PolicyPosture` for time-aware evaluation. `Engine<P, S>` owns a provider
+and a metadata state store and exposes `select_algorithm` and
+`select_algorithm_at` (the temporal counterpart).
 
 Selection algorithm:
 
@@ -212,9 +219,12 @@ Consequences:
 - The engine has no default policy. If the caller supplies a weak policy (for
   example `ClassicalOnly` for long-lived data), the engine will follow it. The
   policy is the caller's responsibility.
+- `select_algorithm_at` applies the same filtering and ranking with the
+  posture produced by a `TemporalPolicy` and a validated `TemporalContext`.
+  Temporal failures occur in `ace-time` before policy evaluation; the engine
+  itself never reads clocks or evaluates schedules.
 - This is **one selection step**. It does not plan multi-step orchestration,
-  evaluate temporal windows, manage sessions, negotiate with peers, or execute
-  operations.
+  manage sessions, negotiate with peers, or execute operations.
 
 ### 5. Public facade (`ace-sdk`)
 
@@ -223,13 +233,25 @@ The API is pre-1.0 and unstable.
 
 ### 6. Simulation (`ace-sim`)
 
-`Scenario` combines a name, `SecurityContext`, and `AlgorithmFamily`.
-`run_scenarios` accepts custom evaluation logic; `run_with_engine` evaluates
-scenarios through an engine and policy. Outcomes preserve input order and
-record either a `Selection` or an `EngineError`.
+Static selection: `Scenario` combines a name, `SecurityContext`, and
+`AlgorithmFamily`. `run_scenarios` accepts custom evaluation logic;
+`run_with_engine` evaluates scenarios through an engine and policy. Outcomes
+preserve input order and record either a `Selection` or an `EngineError`.
 
-The simulator uses no cryptography, network, I/O, timing, or randomness. It is
-a policy-inspection and testing aid, not a security evaluation.
+Temporal scenarios: `TemporalScenario` combines a name, an `ace-time`
+`EpochSchedule`, a `ClockPolicy`, and ordered `TemporalStep`s. Each step
+supplies explicit scheduled/observed timestamps, a `SecurityContext`, family,
+policy identifier, and algorithm catalog. `run_temporal_scenario` validates
+time through `TemporalCoordinator`, resolves a `TemporalPolicy`, selects via
+`Engine::select_algorithm_at`, and records a deterministic trace containing
+the accepted epoch, epoch transition, policy identifier, canonical catalog,
+and selection or typed `TemporalError`/`EngineError`. Temporal failures fail
+closed with no policy evaluation or selection. Traces are reproducible and
+renderable as text.
+
+The simulator uses no cryptography, network, I/O, wall-clock timing, clock
+reads, or randomness; scenario timestamps are explicit inputs. It is a
+policy-inspection and testing aid, not a security evaluation.
 
 ### 7. Test support (`ace-testkit`)
 
@@ -256,13 +278,36 @@ Engine::select_algorithm
 No secret material, peer input, network response, clock, or randomness enters
 this path.
 
-## Target architecture (proposed, not implemented)
+## Data flow: temporal selection path
+
+```text
+caller-supplied explicit time observation + expected time (optional)
+  │
+  ▼
+TemporalCoordinator::evaluate(&TemporalRequest)      (ace-time, no clock)
+  │  checks missing time, drift, rollback, epoch membership
+  ├─► Err(TemporalError)  ──► fail closed; state unchanged; no selection
+  │
+  └─► Ok(TemporalContext { timestamp, epoch })
+        │
+        ▼
+  TemporalPolicy::posture(context, family, &temporal)  (ace-engine)
+        │  PolicyPosture
+        ▼
+  same deterministic filter/rank/select contract
+        │
+        └─► Selection { algorithm, posture } OR EngineError
+```
+
+
+## Target architecture (proposed components remain unimplemented)
 
 The broader scope adds capabilities that do not exist yet. The component map
 below is recorded as a target in
-[ADR-0009](adr/0009-proposed-component-additions.md). **Proposed crates are not
-in the workspace** and may only be added through their phase gates and design
-ADRs.
+[ADR-0009](adr/0009-proposed-component-additions.md). `ace-time` is now
+implemented in the workspace ([ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md));
+the other proposed crates are not and may only be added through their phase
+gates and design ADRs.
 
 ```mermaid
 flowchart TD
@@ -271,11 +316,12 @@ flowchart TD
     SDK --> ENGINE[ace-engine<br/>policy, selection & orchestration planning]
     SDK --> SESSION[ace-session - proposed<br/>session lifecycle & recovery]
     SDK --> STATE[ace-state<br/>metadata-only records]
+    SDK --> TIME[ace-time<br/>deterministic temporal coordination]
     SDK --> PROTOCOL[ace-protocol - proposed<br/>reviewed protocols]
     SDK --> CUSTODY[ace-custody - proposed<br/>opaque secret handles]
 
     ENGINE --> CORE[ace-core<br/>domain vocabulary]
-    ENGINE --> TIME[ace-time - proposed<br/>temporal coordination]
+    ENGINE --> TIME
     ENGINE --> LIFECYCLE[ace-lifecycle - proposed<br/>key evolution planning]
     ENGINE --> PROVIDER[ace-pqc / proposed provider-neutral boundary<br/>catalog & future adapters]
     ENGINE --> STATE
@@ -317,7 +363,6 @@ flowchart TD
 
 | Component | Responsibility | Justification | Status |
 | --- | --- | --- | --- |
-| `ace-time` | Public time types and deterministic evaluation of windows, schedules, effective dates, cryptoperiods, deadlines, grace periods | Shared by engine, lifecycle, session, state workflows, and simulation; keeps clocks out of pure crates; enforces ADR-0008 | Proposed; design Phase 2 (PB-209), implementation Phase 4 (PB-406) |
 | `ace-lifecycle` | Key evolution and compromise planning: versions, lineage, purposes, rotation, retirement, revocation, successor selection, propagation plans | Keeps `ace-state` a storage/record boundary and gives evolution policy a pure planning home | Proposed; design Phase 2 (PB-210), implementation Phase 4 (PB-407) |
 | `ace-session` | Session lifecycle and compromise-recovery state machine and planning over metadata | Sessions span keys, time, operations, and recovery; stateless selection cannot express them | Proposed; design Phase 2 (PB-208), implementation Phase 5 (PB-506, PB-507) |
 | `ace-protocol` | Reviewed protocol message encodings, state machines, and transcript handling using provider operations | Protocol code has the highest review bar and must be isolated from policy, adapters, and state | Proposed; implementation Phase 3 (PB-305) only after the Phase 2 gate |
@@ -326,8 +371,10 @@ flowchart TD
 | Provider-neutral boundary | Rename `ace-pqc` to `ace-provider` or split neutral contracts from class-specific adapter crates | Historical name does not describe classical/symmetric/PQC scope; change deferred until provider evaluation | Decision Phase 1 (PB-102) |
 | Durable state backend crate(s) | Concrete backend(s) implementing `ace-state` | Keeps storage dependencies and backend choices out of `ace-state`/`ace-core` | Design/implementation Phase 4 (PB-409) |
 
-Exact APIs, dependencies, and even the existence of each proposed crate are
-subject to Phase 1–2 design review. If a proposed crate is not justified, the
+Exact APIs and dependencies of the remaining proposed crates are subject to
+their phase gates and design review. The implemented `ace-time` crate is
+documented above; lifecycle/session-specific deadline and cryptoperiod
+consumers remain future work. If a proposed crate is not justified, the
 capability stays in a smaller component. If `ace-engine` becomes too broad, a
 later ADR may split orchestration planning into `ace-orchestrator`.
 
@@ -404,14 +451,18 @@ No erasure guarantee follows from deleting metadata or marking a key
 
 #### Temporal coordination
 
-Temporal coordination is shared infrastructure. Proposed `ace-time` evaluates
-explicit, caller-supplied or injected time values against validity windows,
-cryptoperiods, effective dates, rotation/rekey schedules, session lifetimes,
-and deadlines. It never reads a system clock itself, never uses time as
-entropy, and produces deterministic outcomes for the same inputs. Skew,
-rollback, missing time, and inconsistent time across nodes are documented
-assumptions and policy inputs (T-15, T-16), not hidden guarantees. Integration
-boundaries that read an operating-system clock are outside the pure crates.
+Temporal coordination is shared infrastructure. `ace-time` evaluates explicit,
+caller-supplied time values against validity windows, epochs, schedules, and
+explicit grace periods, with fail-closed checks for missing time, drift beyond
+a caller-supplied tolerance, rollback, and out-of-schedule timestamps. It never
+reads a system clock itself, never uses time as entropy, and produces
+deterministic outcomes for the same inputs. `ace-engine` evaluates
+`TemporalPolicy` against a validated `TemporalContext`, and `ace-sim` replays
+temporal scenarios with structured traces. Skew, rollback, missing time, and
+inconsistent time across nodes remain documented assumptions and policy inputs
+(T-15, T-16), not hidden guarantees. Lifecycle cryptoperiods, session
+lifetimes, and integration boundaries that read an operating-system clock
+remain future work outside the pure crates.
 
 #### Session lifecycle and compromise recovery
 
@@ -474,10 +525,11 @@ external systems:
 - The in-memory store mutates only caller-owned memory.
 - Tests rely on fixed values and do not depend on timing.
 
-Future pure planning crates (`ace-time`, `ace-lifecycle`, `ace-session`) and
-expanded simulation must preserve this property. Provider adapters and custody
-will need randomness and external calls; those operations must stay outside the
-pure planning path so that planning, policy, and simulation remain reproducible.
+`ace-time` and the temporal simulation path preserve this property today.
+Future pure planning crates (`ace-lifecycle`, `ace-session`) and expanded
+simulation must preserve it as well. Provider adapters and custody will need
+randomness and external calls; those operations must stay outside the pure
+planning path so that planning, policy, and simulation remain reproducible.
 
 ## API and versioning posture
 
@@ -502,9 +554,9 @@ pure planning path so that planning, policy, and simulation remain reproducible.
    handling implicit?
 5. How should orchestration plans represent ordering, failure policy, and
    recovery without embedding cryptographic constructions?
-6. What are the trust assumptions for time (skew, rollback, cross-node
-   disagreement), and which decisions must fail closed versus allow a grace
-   period?
+6. How should cross-node time disagreement, authenticated time sources, and
+   grace-period policy be handled beyond the explicit per-coordinator
+   assumptions and fail-closed checks implemented in `ace-time`?
 7. Where do session records live, who owns transitions, and how are they
    reconciled with custody and orchestration state?
 8. What is the boundary between `ace-state` metadata, proposed `ace-lifecycle`

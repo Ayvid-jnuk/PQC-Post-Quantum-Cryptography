@@ -9,29 +9,35 @@
 //! adversarial evaluation.
 //!
 //! This crate currently re-exports the stable-to-be surface of `ace-core`,
-//! `ace-pqc`, `ace-state`, and `ace-engine`. It contains no cryptographic
-//! operations and adds no behavior of its own. Proposed future components are
-//! not exposed yet.
+//! `ace-pqc`, `ace-state`, `ace-engine`, and `ace-time`. It contains no
+//! cryptographic operations and adds no behavior of its own. Proposed future
+//! components are not exposed yet.
 //!
 //! The API is pre-1.0 and may change between minor releases. It is provided as
 //! an engineering foundation: it selects algorithm metadata according to a
-//! caller-supplied policy, and does not encrypt, sign, negotiate, evaluate
-//! schedules, manage sessions, or protect data.
+//! caller-supplied policy and explicit temporal coordination inputs, and does
+//! not encrypt, sign, negotiate, manage sessions, or protect data.
 //!
-//! See the `adaptive_selection` example in this crate for a runnable overview.
+//! See the `adaptive_selection` and `temporal_orchestration` examples in this
+//! crate for runnable overviews.
 
 pub use ace_core as core;
 pub use ace_engine as engine;
 pub use ace_pqc as pqc;
 pub use ace_state as state;
+pub use ace_time as time;
 
 pub use ace_core::{
     AlgorithmClass, AlgorithmDescriptor, AlgorithmFamily, AlgorithmId, AlgorithmStatus, CoreError,
     DataClassification, PolicyPosture, RetentionHorizon, SecurityCategory, SecurityContext,
 };
-pub use ace_engine::{Engine, EngineError, Policy, Selection};
+pub use ace_engine::{Engine, EngineError, Policy, Selection, TemporalPolicy};
 pub use ace_pqc::Provider;
 pub use ace_state::{KeyId, KeyRecord, KeyStatus, MemoryStateStore, StateError, StateStore};
+pub use ace_time::{
+    ClockPolicy, Duration, Epoch, EpochId, EpochSchedule, TemporalContext, TemporalCoordinator,
+    TemporalError, TemporalRequest, Timestamp, ValidityWindow, WindowState,
+};
 
 /// Common imports for applications using ACE.
 ///
@@ -48,8 +54,10 @@ pub use ace_state::{KeyId, KeyRecord, KeyStatus, MemoryStateStore, StateError, S
 pub mod prelude {
     pub use crate::{
         AlgorithmClass, AlgorithmDescriptor, AlgorithmFamily, AlgorithmId, AlgorithmStatus,
-        DataClassification, Engine, EngineError, KeyId, KeyRecord, KeyStatus, MemoryStateStore,
-        Policy, PolicyPosture, Provider, RetentionHorizon, SecurityCategory, SecurityContext,
-        Selection, StateError, StateStore,
+        ClockPolicy, DataClassification, Duration, Engine, EngineError, Epoch, EpochId,
+        EpochSchedule, KeyId, KeyRecord, KeyStatus, MemoryStateStore, Policy, PolicyPosture,
+        Provider, RetentionHorizon, SecurityCategory, SecurityContext, Selection, StateError,
+        StateStore, TemporalContext, TemporalCoordinator, TemporalError, TemporalPolicy,
+        TemporalRequest, Timestamp, ValidityWindow, WindowState,
     };
 }

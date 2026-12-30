@@ -4,7 +4,8 @@
 - **Last reviewed:** 2026-12-30
 - **Scope basis:** [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md),
   [ADR-0008](adr/0008-temporal-coordination-as-public-input.md),
-  [ADR-0009](adr/0009-proposed-component-additions.md)
+  [ADR-0009](adr/0009-proposed-component-additions.md),
+  [ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md)
 
 This roadmap describes gates, not delivery dates. A phase is complete only when
 its exit criteria and backlog items are satisfied. Phases may overlap in
@@ -27,7 +28,7 @@ a major capability in this roadmap, not the whole roadmap.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Adaptive orchestration | Selection only | Operation contracts | Orchestration design | Planning kernel + plan binding | State/custody coordination | Policy/richer planning, SDK | Adversarial plans |
 | State and key evolution | Metadata lifecycle | — | Evolution design | — | Evolution model + workflows | Migration planning | Compromise-path evaluation |
-| Temporal coordination | Caller timestamps only | — | Time design | — | Temporal engine | Time-driven sessions/rekey | Clock-abuse evaluation |
+| Temporal coordination | Caller timestamps + Sprint 1 `ace-time` core and temporal selection simulation | — | Time design (core recorded in ADR-0010) | — | Temporal engine (core implemented in Sprint 1; lifecycle/session consumers pending) | Time-driven sessions/rekey | Clock-abuse evaluation |
 | Classical + PQC integration | Metadata classes | Provider evaluation + naming | Hybrid/downgrade design | Vetted adapters + approved hybrids | — | Migration/deprecation policy | Adversarial provider tests |
 | Algorithm agility and policy | Postures + selection | Catalog metadata | Policy extension requirements | Plan binding | — | Versioned policy + migration | Claim/evidence review |
 | Session lifecycle and recovery | — | — | Session/recovery design | Operation prerequisites | Custody/time/state prerequisites | Session engine + recovery workflows | Replay/recovery evaluation |
@@ -37,7 +38,7 @@ a major capability in this roadmap, not the whole roadmap.
 
 | Phase | Objective | Status | Exit gate (summary) |
 | --- | --- | --- | --- |
-| **0. Engineering foundation and scope baseline** | Workspace, domain model, deterministic selection, metadata state, simulation, docs, CI, scope reassessment | Baseline implemented locally; hosted CI run pending | Workspace builds, tests, lints, and docs clean; broader scope and proposed components accepted in ADRs |
+| **0. Engineering foundation and scope baseline** | Workspace, domain model, deterministic selection, metadata state, simulation, docs, CI, scope reassessment, plus Sprint 1 temporal adaptive orchestration slice | Baseline and Sprint 1 slice implemented locally; hosted CI run pending | Workspace builds, tests, lints, and docs clean; broader scope and proposed components accepted in ADRs |
 | **1. Cryptographic substrate and provider-neutral integration** | Evaluate classical and post-quantum library ecosystems; define provider boundary, operation requirements, and agility metadata | Planned | Evaluation matrix, provider/naming ADR, catalog metadata design, updated supply-chain policy and threat model |
 | **2. Adaptive orchestration, protocol, session, and temporal design** | Complete independently reviewed designs for orchestration, the first protocol, session lifecycle and recovery, temporal coordination, and key evolution | Planned | Reviewed specs/ADRs, hybrid/downgrade/time/recovery analysis, test plan, updated threat model |
 | **3. Vetted providers, approved protocol, and orchestration kernel** | Wrap evaluated classical/PQC libraries, implement approved protocol and hybrid constructions, and build deterministic orchestration planning and plan binding | Planned | Reviewed adapters, standard vectors, negative/fuzz/interoperability tests, deterministic plan tests |
@@ -65,6 +66,15 @@ Delivered in the baseline:
   crate docs reframed around adaptive cryptographic orchestration; ADR-0007
   (scope), ADR-0008 (temporal coordination), and ADR-0009 (proposed component
   additions) accepted. No new crates or cryptographic behavior added.
+- Sprint 1 cross-phase slice (PB-015): deterministic `ace-time` crate with
+  explicit timestamps, windows, epochs, schedules, grace periods, and
+  fail-closed clock validation ([ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md));
+  temporal policy integration in `ace-engine`; temporal scenarios and
+  structured traces in `ace-sim`; runnable `temporal_orchestration` example
+  with a static baseline; tests for determinism, boundaries, rollback, drift,
+  missing time, invalid schedules, availability changes, policy changes, and
+  fail-closed behavior. No cryptography, session/lifecycle engine, or other
+  proposed crate added.
 
 Exit criteria:
 
@@ -195,9 +205,10 @@ Activities:
 - Write the custody ADR and interface (proposed `ace-custody`): opaque secret
   handles, ownership, zeroization, caller-supplied OS keystore/HSM integration,
   and prohibition of secret material in `ace-state`, plans, and sessions.
-- Implement the accepted temporal design (proposed `ace-time`): deterministic
-  schedules, windows, effective dates, cryptoperiods, and deadline evaluation
-  using explicit public time inputs only.
+- Extend the accepted temporal design and implemented `ace-time` core with
+  lifecycle cryptoperiods and session/key deadline consumers once
+  `ace-lifecycle` and `ace-session` exist; evaluate schedules, windows,
+  effective dates, and deadlines using explicit public time inputs only.
 - Implement the accepted key-evolution model (proposed `ace-lifecycle` or a
   reviewed alternative): metadata versions, lineage, purposes, rotation,
   retirement, revocation, and compromise propagation plans.

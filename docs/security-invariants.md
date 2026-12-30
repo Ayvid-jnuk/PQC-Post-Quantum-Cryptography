@@ -5,7 +5,8 @@
 - **Last reviewed:** 2026-12-30
 - **Related:** [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md),
   [ADR-0008](adr/0008-temporal-coordination-as-public-input.md),
-  [ADR-0009](adr/0009-proposed-component-additions.md)
+  [ADR-0009](adr/0009-proposed-component-additions.md),
+  [ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md)
 
 ## What an invariant means here
 
@@ -32,10 +33,11 @@ None of these invariants is a security proof or an audit result.
 | INV-011 | Formatting, Clippy, tests, and rustdoc must pass with warnings denied; public items are documented. | Keeps the foundation maintainable and catches low-level defects early. | CI jobs: `cargo fmt --check`, `cargo clippy ... -D warnings`, tests on Linux/macOS/Windows, `RUSTDOCFLAGS="-D warnings" cargo doc`, MSRV check; `missing_docs = "warn"` in workspace lints. | **Enforced in CI** |
 | INV-012 | Dependency changes must satisfy `deny.toml` and require explicit review. | Limits supply-chain risk and license surprises. | `cargo-deny` job; Dependabot; committed `Cargo.lock`; contribution checklist. | **Partially enforced** (Actions are tag-pinned, not SHA-pinned; `cargo-deny` does not inspect non-Rust files) |
 | INV-013 | Documentation and identifiers do not claim production readiness, audit, certification, quantum resistance, or unverified security guarantees. | Misleading claims can cause unsafe deployment. | Status notices across README, crate docs, and ADRs; review. No automated check for wording. | **Process** |
-| INV-014 | Time is public scheduling input, never secret entropy. No key, seed, nonce, IV, salt, or secret may be derived from or mixed with a timestamp, clock reading, duration, or schedule; pure crates never read clocks. | Predictable/reused secrets and non-deterministic planning. | [ADR-0008](adr/0008-temporal-coordination-as-public-input.md); no clock or RNG access exists in current pure crates; future temporal design (PB-209) and tests must enforce it. | **Rule adopted; enforced for current code; future engine/test enforcement needed** |
+| INV-014 | Time is public scheduling input, never secret entropy. No key, seed, nonce, IV, salt, or secret may be derived from or mixed with a timestamp, clock reading, duration, or schedule; pure crates never read clocks. | Predictable/reused secrets and non-deterministic planning. | [ADR-0008](adr/0008-temporal-coordination-as-public-input.md), [ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md); `ace-time` accepts only explicit timestamps and performs no I/O, RNG, entropy derivation, or clock access; workspace dependency checks keep its dependency on `ace-core` only. | **Enforced for current pure crates by dependency review and tests** |
 | INV-015 | Secret material never appears in metadata records, orchestration plans, session metadata, simulation inputs/reports, benchmark reports, or evaluation evidence; only opaque custody handles may cross into planning layers. | Limits blast radius of state, planning, and evaluation leaks. | `KeyRecord` is metadata-only (INV-008); [ADR-0006](adr/0006-state-crate-is-metadata-only.md), [ADR-0009](adr/0009-proposed-component-additions.md); future type/review enforcement. | **Design + review; no secrets handled yet** |
 | INV-016 | Classical and post-quantum algorithms are integrated through one provider boundary; hybrid or multi-algorithm constructions use only published, reviewed designs and vetted providers. No blanket quantum-resistance claim is permitted. | Avoids ad hoc combiners and misrepresented assurance. | [ADR-0003](adr/0003-no-custom-cryptography.md), [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md), review, Phase 2/3 gates. | **Process** |
 | INV-017 | Simulation, benchmark, and adversarial evaluation results are labeled with what they measure and are never presented as security proof or audit evidence. | Prevents evidence from being misread as assurance. | Documentation rules, Phase 6 evidence register (PB-609), review. | **Process** |
+| INV-018 | Temporal validation fails closed: missing time, clock drift beyond configured tolerance, clock rollback, and out-of-schedule timestamps return typed errors, do not advance coordinator state, and never trigger policy evaluation or selection. | Prevents stale or manipulated time from silently producing a selection. | `ace-time` `TemporalCoordinator::evaluate` checks and `TemporalError`; `ace-sim` trace records temporal errors without selection; tests in `ace-time`, `ace-engine`, and `ace-sim` cover each failure and state preservation. | **Enforced by tests for current code** |
 
 ## How to verify locally
 
@@ -75,9 +77,11 @@ needed on the command line.
 - **No runtime secrets exist yet.** Secret-handling invariants (zeroization,
   ownership, non-cloneable types) must be added before any key operation is
   implemented.
-- **Temporal, lifecycle, session, and recovery rules do not exist yet.**
-  INV-014 to INV-017 are scope rules with no implementation to enforce them
-  beyond the absence of clocks, RNGs, secrets, and operations today.
+- **Temporal core exists; lifecycle, session, and recovery rules do not.**
+  INV-014 and INV-018 are enforced for the `ace-time` core and temporal
+  simulation path. Lifecycle cryptoperiods, session deadlines, cross-node time
+  disagreement, and authenticated time remain future design. INV-015 to INV-017
+  remain scope/process rules beyond the absence of secrets and operations.
 - **Orchestration and protocol binding are not implemented.** Plan binding and
   fail-closed behavior (PB-207, PB-307, PB-309) are future requirements.
 - **Evaluation evidence is not yet tracked.** The evidence register (PB-609) is

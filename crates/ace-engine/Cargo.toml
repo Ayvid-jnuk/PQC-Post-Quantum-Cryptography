@@ -17,6 +17,7 @@ workspace = true
 ace-core.workspace = true
 ace-pqc.workspace = true
 ace-state.workspace = true
+ace-time.workspace = true
 
 [dev-dependencies]
 ace-testkit.workspace = true

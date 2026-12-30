@@ -101,4 +101,5 @@ See [ADR-0009](0009-proposed-component-additions.md) for the proposed
 - Phase 2: PB-209 specifies the temporal coordination model and `ace-time`
   boundary; update the threat model (T-15, T-16) and invariants.
 - Phase 4: PB-406 implements the deterministic temporal engine after the
-  design gate.
+  design gate. The core temporal crate and its fail-closed assumptions are
+  recorded in [ADR-0010](0010-deterministic-temporal-coordination-crate.md).

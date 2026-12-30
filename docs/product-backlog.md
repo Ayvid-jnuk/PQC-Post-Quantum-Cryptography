@@ -8,7 +8,8 @@
   [security-invariants.md](security-invariants.md),
   [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md),
   [ADR-0008](adr/0008-temporal-coordination-as-public-input.md),
-  [ADR-0009](adr/0009-proposed-component-additions.md)
+  [ADR-0009](adr/0009-proposed-component-additions.md),
+  [ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md)
 
 ## How to read this backlog
 
@@ -24,7 +25,7 @@ each capability is worked.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Adaptive orchestration | PB-005, PB-006, PB-007 | PB-104 | PB-207, PB-211 | PB-307, PB-309 | PB-408 | PB-501 | PB-601, PB-608 |
 | State and key evolution | PB-004 | — | PB-210, PB-211 | — | PB-401, PB-402, PB-405, PB-407, PB-409 | PB-508 | PB-601, PB-608 |
-| Temporal coordination | PB-004, PB-010 | — | PB-209, PB-211 | — | PB-406 | PB-501, PB-503, PB-506 | PB-601, PB-608 |
+| Temporal coordination | PB-004, PB-010, PB-015 | — | PB-209, PB-211 | — | PB-406 | PB-501, PB-503, PB-506 | PB-601, PB-608 |
 | Classical + PQC integration | PB-002, PB-003 | PB-101, PB-102, PB-103, PB-104, PB-105, PB-106 | PB-203 | PB-301, PB-302, PB-303, PB-304, PB-308 | — | PB-505, PB-508 | PB-601, PB-602 |
 | Agility and security policy | PB-002, PB-005 | PB-106, PB-107 | PB-206, PB-211 | PB-309 | — | PB-501, PB-505, PB-508 | PB-609 |
 | Session lifecycle and recovery | — | — | PB-208, PB-211 | PB-305 | PB-403, PB-405, PB-408 | PB-506, PB-507, PB-509 | PB-601, PB-608 |
@@ -34,6 +35,9 @@ each capability is worked.
 
 - **Done (baseline):** implemented, tested, and documented in the initial
   foundation or scope-reassessment commit.
+- **Done (Sprint 1):** implemented, tested, and documented in the explicitly
+  scoped cross-phase Sprint 1 temporal adaptive orchestration slice.
+- **In progress:** partially implemented with remaining criteria recorded.
 - **Blocked:** cannot proceed in the current environment; reason recorded.
 - **Planned:** not started.
 
@@ -237,6 +241,42 @@ accepted in ADRs; hosted CI confirmed once a remote exists.
     are consistent with the broader scope.
   - No protocol, primitive, key operation, or new crate is introduced.
   - Existing tests and checks pass.
+
+---
+
+## Cross-phase sprint slice — Sprint 1: Temporal adaptive orchestration
+
+This explicitly scoped slice was requested ahead of the nominal Phase 4 gate to
+produce the first executable end-to-end demonstration of temporal adaptation.
+It adds only the deterministic temporal coordination crate and its integration
+with the engine and simulator; it adds no cryptography, protocol execution,
+custody, session engine, or other proposed crate.
+
+### PB-015 — Implement temporal adaptive orchestration sprint slice
+
+- **Status:** Done (Sprint 1) · **Priority:** P0 · **Depends on:** ADR-0008, ADR-0010
+- **Acceptance criteria:**
+  - `ace-time` is a deterministic, clock-free crate depending only on
+    `ace-core`, with explicit timestamps, durations, validity windows,
+    grace periods, named epochs, validated schedules, and fail-closed
+    missing-time, drift, rollback, and out-of-schedule handling
+    ([ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md)).
+  - `ace-engine` provides `TemporalPolicy` and `Engine::select_algorithm_at`
+    while preserving the existing `Policy` and `select_algorithm` contract and
+    deterministic ranking.
+  - `ace-sim` simulates changing security contexts, policy identifiers,
+    algorithm availability, and epoch transitions over explicit time inputs,
+    producing structured deterministic traces with selections, errors, epochs,
+    and transitions.
+  - A runnable `temporal_orchestration` example progresses through multiple
+    epochs with different eligible selections and includes a static baseline
+    without temporal coordination.
+  - Tests cover deterministic replay, epoch boundaries, clock rollback, drift,
+    missing timestamps, unavailable algorithms, invalid schedules/transitions,
+    policy changes, and fail-closed behavior.
+  - Provider neutrality, existing crate boundaries, existing tests, and zero
+    third-party dependencies are preserved; no custom cryptography, actual
+    encryption, key exchange, or secret material is introduced.
 
 ---
 
@@ -458,7 +498,11 @@ implementation before this gate.
 
 ### PB-209 — Specify temporal coordination and the `ace-time` boundary
 
-- **Status:** Planned · **Priority:** P0 · **Depends on:** ADR-0008
+- **Status:** Done (Sprint 1, ADR-0010) · **Priority:** P0 · **Depends on:** ADR-0008
+- **Note:** The design is recorded in
+  [ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md), covering
+  public time types, the explicit input boundary, fail-closed skew/rollback/
+  missing-time behavior, and the separate-crate decision.
 - **Acceptance criteria:**
   - Design defines public time types (timestamps, durations, validity windows,
     effective dates, cryptoperiods, schedules, deadlines, grace periods) and
@@ -693,7 +737,15 @@ material may enter metadata records.
 
 ### PB-406 — Implement deterministic temporal coordination (`ace-time` candidate)
 
-- **Status:** Planned · **Priority:** P0 · **Depends on:** PB-209
+- **Status:** In progress (Sprint 1 core implemented) · **Priority:** P0 · **Depends on:** PB-209
+- **Progress:** `ace-time` is implemented with explicit timestamps, durations,
+  half-open validity windows, explicit grace periods, validated epoch
+  schedules, and fail-closed clock coordinator; `ace-engine` evaluates
+  temporal policies against validated contexts; `ace-sim` produces
+  deterministic temporal traces; tests cover boundaries, rollback, drift,
+  missing time, invalid schedules, and deterministic replay. Lifecycle-specific
+  cryptoperiods and session/key deadlines remain pending `ace-lifecycle` and
+  `ace-session` designs.
 - **Acceptance criteria:**
   - Pure crate/module evaluates validity windows, effective dates,
     cryptoperiods, schedules, deadlines, and grace periods from explicit public
@@ -780,7 +832,12 @@ enters the core.
 
 ### PB-503 — Expand deterministic simulation scenarios and reports
 
-- **Status:** Planned · **Priority:** P1 · **Depends on:** PB-501
+- **Status:** In progress (Sprint 1 temporal scenarios) · **Priority:** P1 · **Depends on:** PB-501
+- **Progress:** `ace-sim` supports temporal scenarios with explicit scheduled
+  and observed timestamps, epoch schedules, policy identifiers, catalog
+  availability changes, epoch transitions, deterministic structured traces,
+  and deterministic text rendering. Lifecycle, session, recovery, and future
+  peer-capability scenarios remain pending.
 - **Acceptance criteria:**
   - `ace-sim` scenarios cover policy matrix combinations, temporal schedules
     and edge times, key evolution, session lifecycles, recovery plans, failure

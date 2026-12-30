@@ -70,6 +70,10 @@ cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 cargo test --workspace --all-targets --all-features --locked
 cargo test --workspace --doc --all-features --locked
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features --locked
+
+# Run the runnable examples
+cargo run -p ace-sdk --example adaptive_selection --locked
+cargo run -p ace-sdk --example temporal_orchestration --locked
 ```
 
 If `cargo-deny` is installed, also run:

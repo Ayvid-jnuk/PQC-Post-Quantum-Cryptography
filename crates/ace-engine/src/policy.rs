@@ -1,4 +1,5 @@
 use ace_core::{AlgorithmFamily, PolicyPosture, SecurityContext};
+use ace_time::TemporalContext;
 
 /// Maps request context and algorithm family to a policy posture.
 ///
@@ -48,5 +49,83 @@ where
 {
     fn posture(&self, context: &SecurityContext, family: AlgorithmFamily) -> PolicyPosture {
         self(context, family)
+    }
+}
+
+/// Maps request context, algorithm family, and validated temporal context to a
+/// policy posture.
+///
+/// This is the temporal counterpart of [`Policy`]. The [`TemporalContext`]
+/// supplied by the engine has already passed missing-time, drift, rollback,
+/// and epoch-schedule validation in `ace-time`, so implementations can depend
+/// on an explicit epoch or timestamp without reading a clock. Implementations
+/// must remain deterministic and must not derive secret material from time;
+/// time is public scheduling input only.
+///
+/// A blanket implementation is provided for closures with the signature
+/// `Fn(&SecurityContext, AlgorithmFamily, &TemporalContext) -> PolicyPosture`.
+///
+/// # Examples
+///
+/// ```
+/// use ace_core::{
+///     AlgorithmFamily, DataClassification, PolicyPosture, RetentionHorizon, SecurityContext,
+/// };
+/// use ace_engine::TemporalPolicy;
+/// use ace_time::{
+///     ClockPolicy, Epoch, EpochId, EpochSchedule, TemporalContext, TemporalCoordinator,
+///     TemporalRequest, Timestamp, ValidityWindow,
+/// };
+///
+/// let schedule = EpochSchedule::new([Epoch::new(
+///     EpochId::new("pq-mandate").unwrap(),
+///     ValidityWindow::new(Timestamp::from_unix_seconds(0), None).unwrap(),
+/// )])
+/// .unwrap();
+/// let mut coordinator = TemporalCoordinator::new(schedule, ClockPolicy::strict());
+/// let temporal = coordinator
+///     .evaluate(&TemporalRequest::at(Timestamp::from_unix_seconds(10)))
+///     .unwrap();
+///
+/// let policy = |_context: &SecurityContext,
+///               _family: AlgorithmFamily,
+///               temporal: &TemporalContext| {
+///     if temporal.epoch().as_str() == "pq-mandate" {
+///         PolicyPosture::HybridRequired
+///     } else {
+///         PolicyPosture::PostQuantumPreferred
+///     }
+/// };
+/// let context = SecurityContext::new(
+///     DataClassification::Confidential,
+///     RetentionHorizon::ShortTerm,
+/// );
+/// assert_eq!(
+///     policy.posture(&context, AlgorithmFamily::KeyEncapsulation, &temporal),
+///     PolicyPosture::HybridRequired,
+/// );
+/// ```
+pub trait TemporalPolicy {
+    /// Returns the posture that applies to `context`, `family`, and the
+    /// validated `temporal` context.
+    fn posture(
+        &self,
+        context: &SecurityContext,
+        family: AlgorithmFamily,
+        temporal: &TemporalContext,
+    ) -> PolicyPosture;
+}
+
+impl<F> TemporalPolicy for F
+where
+    F: Fn(&SecurityContext, AlgorithmFamily, &TemporalContext) -> PolicyPosture,
+{
+    fn posture(
+        &self,
+        context: &SecurityContext,
+        family: AlgorithmFamily,
+        temporal: &TemporalContext,
+    ) -> PolicyPosture {
+        self(context, family, temporal)
     }
 }

@@ -1,6 +1,6 @@
 # ADR-0009: Proposed component additions for the broader ACE scope
 
-- **Status:** Accepted (target component map; no component is implemented by this ADR)
+- **Status:** Accepted (target component map; no component is implemented by this ADR; `ace-time` was subsequently implemented by [ADR-0010](0010-deterministic-temporal-coordination-crate.md))
 - **Date:** 2026-12-30
 - **Deciders:** ACE maintainers (scope reassessment)
 - **Related:** [ADR-0001](0001-workspace-and-crate-boundaries.md),
@@ -126,3 +126,6 @@ dependency review before implementation.
   and key-evolution designs.
 - Each design item must either propose the relevant crate with an ADR or
   explain why the capability belongs elsewhere.
+- `ace-time` is now implemented in the workspace by
+  [ADR-0010](0010-deterministic-temporal-coordination-crate.md); the other
+  proposed components remain unimplemented.

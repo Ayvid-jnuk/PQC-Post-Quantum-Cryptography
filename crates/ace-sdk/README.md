@@ -3,8 +3,9 @@
 Public facade for the Adaptive Cryptographic Engine (ACE).
 
 The SDK re-exports the current domain model, deterministic policy selection
-engine, provider boundary, and metadata state types from the workspace crates.
-It adds no cryptographic operations and no behavior of its own.
+engine, temporal coordination types, provider boundary, and metadata state
+types from the workspace crates. It adds no cryptographic operations and no
+behavior of its own.
 
 ACE's broader scope is adaptive cryptographic orchestration across classical
 and post-quantum cryptography, with state and key evolution, temporal
@@ -21,6 +22,13 @@ Run the selection example:
 cargo run -p ace-sdk --example adaptive_selection --locked
 ```
 
+Run the temporal adaptive orchestration example (includes a static baseline
+without temporal coordination):
+
+```sh
+cargo run -p ace-sdk --example temporal_orchestration --locked
+```
+
 Or import the common surface:
 
 ```rust
@@ -31,5 +39,6 @@ use ace_sdk::prelude::*;
 
 The API is pre-1.0 and may change between minor releases. The SDK is part of
 the pre-alpha engineering foundation; it does not encrypt, sign, negotiate,
-evaluate schedules, manage sessions, or protect data. See the
+manage sessions, or protect data. Temporal evaluation is delegated to
+`ace-time` and operates only on explicitly supplied timestamps. See the
 [root README](../../README.md).

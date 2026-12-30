@@ -2,8 +2,9 @@ use ace_core::{
     AlgorithmClass, AlgorithmDescriptor, AlgorithmFamily, PolicyPosture, SecurityContext,
 };
 use ace_pqc::Provider;
+use ace_time::TemporalContext;
 
-use crate::{EngineError, Policy};
+use crate::{EngineError, Policy, TemporalPolicy};
 
 /// A successful policy-driven algorithm selection.
 ///
@@ -106,6 +107,35 @@ impl<P: Provider, S> Engine<P, S> {
         policy: &dyn Policy,
     ) -> Result<Selection, EngineError> {
         let posture = policy.posture(context, family);
+        let algorithm = select_from_provider(&self.provider, family, posture)?;
+        Ok(Selection::new(algorithm, posture))
+    }
+
+    /// Selects one eligible algorithm using a temporal policy.
+    ///
+    /// `temporal` is a validated [`TemporalContext`] produced by the pure
+    /// `ace-time` coordinator. Temporal validation (missing timestamp, clock
+    /// drift, rollback, and epoch membership) happens before this method is
+    /// reached; a caller that cannot obtain a `TemporalContext` must fail
+    /// closed and not call this method.
+    ///
+    /// Selection filtering and ranking are identical to
+    /// [`Engine::select_algorithm`], with the posture obtained from `policy`
+    /// using `context`, `family`, and `temporal`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`EngineError::NoEligibleAlgorithm`] if the catalog contains no
+    /// `Active` descriptor for `family` whose class is permitted by the
+    /// posture produced by `policy`.
+    pub fn select_algorithm_at(
+        &self,
+        family: AlgorithmFamily,
+        context: &SecurityContext,
+        temporal: &TemporalContext,
+        policy: &dyn TemporalPolicy,
+    ) -> Result<Selection, EngineError> {
+        let posture = policy.posture(context, family, temporal);
         let algorithm = select_from_provider(&self.provider, family, posture)?;
         Ok(Selection::new(algorithm, posture))
     }

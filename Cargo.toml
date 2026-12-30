@@ -4,6 +4,7 @@ members = [
     "crates/ace-core",
     "crates/ace-pqc",
     "crates/ace-state",
+    "crates/ace-time",
     "crates/ace-engine",
     "crates/ace-sdk",
     "crates/ace-sim",
@@ -22,6 +23,7 @@ publish = false
 ace-core = { version = "0.1.0", path = "crates/ace-core" }
 ace-pqc = { version = "0.1.0", path = "crates/ace-pqc" }
 ace-state = { version = "0.1.0", path = "crates/ace-state" }
+ace-time = { version = "0.1.0", path = "crates/ace-time" }
 ace-engine = { version = "0.1.0", path = "crates/ace-engine" }
 ace-sdk = { version = "0.1.0", path = "crates/ace-sdk" }
 ace-sim = { version = "0.1.0", path = "crates/ace-sim" }
