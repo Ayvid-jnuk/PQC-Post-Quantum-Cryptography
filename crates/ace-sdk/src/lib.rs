@@ -2,14 +2,21 @@
 //!
 //! Public facade for the Adaptive Cryptographic Engine (ACE).
 //!
-//! This crate re-exports the stable-to-be surface of `ace-core`, `ace-pqc`,
-//! `ace-state`, and `ace-engine`. It contains no cryptographic operations and
-//! adds no behavior of its own.
+//! ACE's broader scope is adaptive cryptographic orchestration across
+//! classical and post-quantum cryptography, including state and key evolution,
+//! temporal coordination, algorithm agility and security policy, session
+//! lifecycle and compromise recovery, and simulation, benchmarking, and
+//! adversarial evaluation.
+//!
+//! This crate currently re-exports the stable-to-be surface of `ace-core`,
+//! `ace-pqc`, `ace-state`, and `ace-engine`. It contains no cryptographic
+//! operations and adds no behavior of its own. Proposed future components are
+//! not exposed yet.
 //!
 //! The API is pre-1.0 and may change between minor releases. It is provided as
 //! an engineering foundation: it selects algorithm metadata according to a
-//! caller-supplied policy, and does not encrypt, sign, negotiate, or protect
-//! data.
+//! caller-supplied policy, and does not encrypt, sign, negotiate, evaluate
+//! schedules, manage sessions, or protect data.
 //!
 //! See the `adaptive_selection` example in this crate for a runnable overview.
 

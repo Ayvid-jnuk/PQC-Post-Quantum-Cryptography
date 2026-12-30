@@ -1,9 +1,13 @@
 # Contributing to ACE
 
 Thank you for considering a contribution to ACE — Adaptive Cryptographic
-Engine. This project is an early engineering foundation for policy-driven
-cryptographic agility and post-quantum migration. We welcome careful design
-discussion, documentation improvements, tests, and reviewed code.
+Engine. This project is an early engineering foundation for adaptive
+cryptographic orchestration across classical and post-quantum cryptography, with
+state and key evolution, temporal coordination, algorithm agility and security
+policy, session lifecycle and compromise recovery, and
+simulation/benchmarking/adversarial evaluation. PQC is a major capability, not
+the whole project. We welcome careful design discussion, documentation
+improvements, tests, and reviewed code.
 
 Please read this guide, [SECURITY.md](SECURITY.md), and the
 [security invariants](docs/security-invariants.md) before starting. By
@@ -15,12 +19,16 @@ contributing, you agree that your contributions are licensed under the
 - Be respectful and constructive. Harassment, personal attacks, and
   dismissive behavior are not acceptable.
 - Keep claims honest. This project is pre-alpha and does not claim secure,
-  audited, certified, or production-ready cryptography. Do not add language
-  that implies otherwise.
+  quantum-resistant, audited, certified, or production-ready cryptography. Do
+  not add language that implies otherwise.
 - Do not implement custom cryptographic primitives or invent novel
-  constructions. See [ADR-0003](docs/adr/0003-no-custom-cryptography.md).
-- Do not add a dependency, protocol, or state backend without an accepted ADR
-  and review.
+  constructions, combiners, KDFs, or random number generators. See
+  [ADR-0003](docs/adr/0003-no-custom-cryptography.md).
+- Treat time as public scheduling input, never as a source of secret entropy or
+  an unverified freshness proof. See
+  [ADR-0008](docs/adr/0008-temporal-coordination-as-public-input.md).
+- Do not add a dependency, protocol, state backend, proposed crate, or
+  orchestration execution path without an accepted ADR and review.
 - Keep the core independent of paid APIs, hosted services, telemetry, and
   commercial SDKs ([ADR-0002](docs/adr/0002-core-independence-from-commercial-platform.md)).
 
@@ -32,7 +40,11 @@ touches any of the following:
 - Cargo workspace layout, crate boundaries, public API, or MSRV.
 - Dependencies, licenses, CI, or supply-chain configuration.
 - Cryptography, protocols, hybrid combiners, key derivation, or randomness.
-- State storage, key lifecycle, key custody, or secret handling.
+- State storage, key lifecycle/evolution, key custody, or secret handling.
+- Temporal coordination, schedules, validity windows, or clock assumptions.
+- Orchestration plans, sessions, compromise recovery, or migration/deprecation
+  policy.
+- Simulation, benchmarking, adversarial evaluation, or evidence claims.
 - Policy postures, selection ordering, or defaults.
 
 An ADR is required for architectural decisions, new dependencies, protocol
@@ -63,8 +75,11 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features --lock
 If `cargo-deny` is installed, also run:
 
 ```sh
-cargo deny check --all-features
+cargo deny check
 ```
+
+`[graph] all-features = true` is set in `deny.toml`; cargo-deny 0.22 rejects an
+`--all-features` flag on `check`.
 
 CI also runs on the minimum supported Rust version (`1.85.0`), multiple
 operating systems, and `cargo-deny`. See
@@ -84,8 +99,12 @@ operating systems, and `cargo-deny`. See
   input in library code. Validate at construction boundaries.
 - **Enums and structs:** prefer `#[non_exhaustive]` on public enums that may
   grow, and private fields with getters for value objects.
-- **Determinism:** keep selection, state, and simulation logic deterministic.
-  Avoid clocks, RNG, I/O, and network access in those layers.
+- **Determinism:** keep selection, planning, state, temporal evaluation, and
+  simulation logic deterministic. Avoid clocks, RNG, I/O, and network access in
+  those layers; pass time values in explicitly and never use time as entropy.
+- **Boundaries:** keep metadata free of secrets, keep protocol/provider code
+  out of policy and state crates, and keep `ace-sim`, `ace-bench`, and
+  `ace-testkit` out of production dependency paths.
 - **Naming:** identifiers are lowercase ASCII slugs (`ml-kem-768`, not
   `ML-KEM-768`).
 
@@ -111,10 +130,12 @@ believe one is necessary:
 
 Changes to the following need extra care, tests, and a review note:
 
-- Policy selection rules, posture filtering, or ranking.
-- Descriptor metadata invariants or provider contracts.
-- Key lifecycle transitions, timestamps, or state store behavior.
+- Policy selection rules, posture filtering, ranking, or validation.
+- Descriptor metadata invariants, provider contracts, or provider naming.
+- Key lifecycle transitions, timestamps, state store behavior, temporal rules,
+  key evolution, sessions, or recovery plans.
 - Provider adapters, cryptographic libraries, protocol code, or key custody.
+- Simulation, benchmarking, adversarial evaluation, or public evidence claims.
 - Dependency, CI, release, or supply-chain configuration.
 
 Expectations:
@@ -130,7 +151,8 @@ Expectations:
 
 - Unit tests belong near the code; cross-crate behavior goes in `tests/`.
 - Tests must be deterministic and must not depend on the network, real clocks,
-  or randomness.
+  or randomness. Temporal behavior is tested with explicit time inputs,
+  including skew, rollback, and boundary cases where relevant.
 - Do not weaken or delete tests to make a change pass; explain why an
   expectation changed.
 - Prefer table-driven cases for validation and transition matrices.
@@ -165,8 +187,12 @@ Expectations:
 - Use relative links for repository files.
 - Distinguish current behavior from future plans with clear wording
   ("implemented", "not yet implemented", "proposed").
-- Do not describe metadata declarations as verified facts or test results as
-  assurance.
+- Do not describe metadata declarations as verified facts, test results as
+  assurance, or simulation/benchmark outputs as security evidence.
+- Do not claim quantum resistance, post-quantum security, or a security level
+  beyond recorded evidence and reviewed scope.
+- When describing new crates or capabilities, label them as **proposed** until
+  their design ADR and phase gate are complete.
 - If you cite standards or research, give enough detail to locate the source
   and note when it should be re-checked.
 

@@ -1,13 +1,52 @@
 # References
 
-- **Status:** curated reading list for the pre-alpha foundation
+- **Status:** curated reading list for the pre-alpha foundation and broader
+  adaptive-orchestration scope
 - **Last reviewed:** 2026-12-30
 
-This list is a starting point for design and evaluation. Links, versions, and
-audit statuses change; verify them before relying on any entry. Inclusion is
-not an adoption decision, endorsement, or claim about security.
+This list is a starting point for design and evaluation across classical
+cryptography, post-quantum cryptography, key management, temporal coordination,
+and provider ecosystems. Links, versions, and audit statuses change; verify
+them before relying on any entry. Inclusion is not an adoption decision,
+endorsement, or claim about security.
+
+PQC is one major capability within ACE, not the whole reference set. Classical
+symmetric/asymmetric algorithms, key derivation, and key management are equally
+in scope.
 
 ## Standards and guidance
+
+### Classical algorithms, modes, and key derivation
+
+- **NIST FIPS 197-upd1**, *Advanced Encryption Standard (AES)*, November 2001;
+  updated May 9, 2023. <https://doi.org/10.6028/NIST.FIPS.197-upd1>
+- **NIST FIPS 180-4**, *Secure Hash Standard (SHS)*, August 2015.
+  <https://doi.org/10.6028/NIST.FIPS.180-4>
+- **NIST FIPS 202**, *SHA-3 Standard: Permutation-Based Hash and
+  Extendable-Output Functions*, August 2015.
+  <https://doi.org/10.6028/NIST.FIPS.202>
+- **NIST SP 800-38D**, *Recommendation for Block Cipher Modes of Operation:
+  Galois/Counter Mode (GCM) and GMAC*, November 2007.
+  <https://doi.org/10.6028/NIST.SP.800-38D>
+- **NIST SP 800-56A Rev. 3**, *Recommendation for Pair-Wise Key-Establishment
+  Schemes Using Discrete Logarithm Cryptography*, April 2018.
+  <https://doi.org/10.6028/NIST.SP.800-56Ar3>
+- **NIST SP 800-56C Rev. 2**, *Recommendation for Key-Derivation Methods in
+  Key-Establishment Schemes*, August 2020.
+  <https://doi.org/10.6028/NIST.SP.800-56Cr2>
+- **NIST SP 800-108 Rev. 1**, *Recommendation for Key Derivation Using
+  Pseudorandom Functions*, August 2022.
+  <https://csrc.nist.gov/pubs/sp/800/108/r1/final>
+- **NIST SP 800-133 Rev. 2**, *Recommendation for Cryptographic Key
+  Generation*, June 2020. <https://csrc.nist.gov/pubs/sp/800/133/r2/final>
+- **NIST SP 800-90A Rev. 1**, *Recommendation for Random Number Generation
+  Using Deterministic Random Bit Generators*, June 2015.
+  <https://doi.org/10.6028/NIST.SP.800-90Ar1>
+  Context only: ACE does not implement a DRBG or random number generator.
+- **RFC 7748**, *Elliptic Curves for Security* (X25519 and X448), January 2016.
+  <https://www.rfc-editor.org/rfc/rfc7748>
+- **RFC 8032**, *Edwards-Curve Digital Signature Algorithm (EdDSA)*, January
+  2017. <https://www.rfc-editor.org/rfc/rfc8032>
 
 ### Post-quantum algorithms
 
@@ -21,26 +60,22 @@ not an adoption decision, endorsement, or claim about security.
   Schemes* (LMS/HSS and XMSS), October 2020.
   <https://doi.org/10.6028/NIST.SP.800-208>
 
-### Using and migrating cryptography
+### Using, managing, and migrating cryptography
 
 - **NIST SP 800-227**, *Recommendations for Key-Encapsulation Mechanisms*,
-  September 2025. <https://doi.org/10.6028/NIST.SP.800-227>  
+  September 2025. <https://doi.org/10.6028/NIST.SP.800-227>
   Discusses KEM properties, implementation and deployment requirements, key
   confirmation, and guidance for combining post-quantum and classical keying
   material.
 - **NIST IR 8547**, *Transition to Post-Quantum Cryptography Standards*, final,
-  October 2026. <https://doi.org/10.6028/NIST.IR.8547>  
+  October 2026. <https://doi.org/10.6028/NIST.IR.8547>
   Supersedes the November 2024 initial public draft. Describes NIST's federal
   transition timeline and deprecation plans; it is not a compliance claim for
   ACE.
 - **NIST SP 800-57 Part 1 Rev. 5**, *Recommendation for Key Management: Part 1 –
   General*, May 2020. <https://doi.org/10.6028/NIST.SP.800-57pt1r5>
-- **NIST SP 800-56C Rev. 2**, *Recommendation for Key-Derivation Methods in
-  Key-Establishment Schemes*, August 2020.
-  <https://doi.org/10.6028/NIST.SP.800-56Cr2>
-- **NIST SP 800-108 Rev. 1**, *Recommendation for Key Derivation Using
-  Pseudorandom Functions*, August 2022.
-  <https://csrc.nist.gov/pubs/sp/800/108/r1/final>
+  Includes cryptoperiods, key states, and lifecycle concepts relevant to key
+  evolution and temporal coordination; ACE does not claim compliance.
 - **NIST SP 800-131A Rev. 2**, *Transitioning the Use of Cryptographic
   Algorithms and Key Lengths*, March 2019.
   <https://doi.org/10.6028/NIST.SP.800-131Ar2>
@@ -49,23 +84,26 @@ not an adoption decision, endorsement, or claim about security.
 - **NIST FIPS 140-3**, *Security Requirements for Cryptographic Modules*,
   March 2019. <https://doi.org/10.6028/NIST.FIPS.140-3>
 
-### Protocol context
+### Protocol and session context
 
 - **RFC 8446**, *The Transport Layer Security (TLS) Protocol Version 1.3*,
   August 2018. <https://www.rfc-editor.org/rfc/rfc8446>
+- **RFC 9180**, *Hybrid Public Key Encryption (HPKE)*, February 2022.
+  <https://www.rfc-editor.org/rfc/rfc9180>
 - **RFC 9370**, *Multiple Key Exchanges in the Internet Key Exchange Protocol
   Version 2 (IKEv2)*, May 2023. <https://www.rfc-editor.org/rfc/rfc9370>
 - **RFC 8784**, *Mixing Preshared Keys in IKEv2 for Post-quantum Security*,
   June 2020. <https://www.rfc-editor.org/rfc/rfc8784>
 
-These standards are context for future protocol work. ACE does not implement,
-replace, or claim conformance with them.
+These standards are context for future protocol, orchestration, session, and
+migration work. ACE does not implement, replace, or claim conformance with
+them.
 
 ## Research and background
 
 - M. Mosca, *Cybersecurity in an era with quantum computers: will we be ready?*
   IACR Cryptology ePrint Archive, Report 2015/1075, 2015.
-  <https://eprint.iacr.org/2015/1075>  
+  <https://eprint.iacr.org/2015/1075>
   Introduces the "x + y > z" framing for security shelf-life, migration time,
   and collapse time; relevant to retention-aware policy thinking.
 - P. W. Shor, *Algorithms for quantum computation: discrete logarithms and
@@ -85,53 +123,66 @@ replace, or claim conformance with them.
 Hybrid-combiner research is still active, and published analyses have
 identified subtle conditions and corrections for specific constructions. ACE
 does not select or endorse a combiner. Any future choice must be justified by a
-review of current literature and independent cryptographic review.
+review of current literature and independent cryptographic review. Supporting
+a post-quantum or hybrid algorithm is not a claim of quantum resistance.
 
 ## Implementation ecosystems to evaluate (not adopted)
 
 No third-party crate is currently a dependency. The ecosystems below are
 candidates for Phase 1 evaluation under
-[ADR-0003](adr/0003-no-custom-cryptography.md). Evaluate each on its own
-merits and current state.
+[ADR-0003](adr/0003-no-custom-cryptography.md) and the broader scope in
+[ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md). Evaluate
+each on its own merits and current state, across both classical and
+post-quantum categories.
 
 ### Rust
 
-- **RustCrypto** <https://github.com/RustCrypto>  
-  Relevant repositories include KEMs <https://github.com/RustCrypto/KEMs> and
-  signatures <https://github.com/RustCrypto/signatures>. Crates such as
-  `ml-kem`, `ml-dsa`, and `slh-dsa` implement the FIPS standards, but crate
-  READMEs and audit status must be checked at the pinned version: availability
-  is not assurance.
-- **libcrux** (Cryspen) <https://github.com/cryspen/libcrux>  
+- **RustCrypto** <https://github.com/RustCrypto>
+  Relevant repositories include AEADs <https://github.com/RustCrypto/AEADs>,
+  hashes <https://github.com/RustCrypto/hashes>, KDFs
+  <https://github.com/RustCrypto/KDFs>, signatures
+  <https://github.com/RustCrypto/signatures>, elliptic curves
+  <https://github.com/RustCrypto/elliptic-curves>, and KEMs
+  <https://github.com/RustCrypto/KEMs>. Crates such as `aes-gcm`,
+  `chacha20poly1305`, `sha2`, `hkdf`, `x25519-dalek`, `ed25519-dalek`,
+  `ml-kem`, `ml-dsa`, and `slh-dsa` are candidates only; crate READMEs and
+  audit status must be checked at the pinned version.
+- **libcrux** (Cryspen) <https://github.com/cryspen/libcrux>
   Rust implementations with formal-verification work; scope, assumptions, and
   audit status need review.
-- **`zeroize`**, **`subtle`**, and **`getrandom`** <https://crates.io/crates/zeroize>,
-  <https://crates.io/crates/subtle>, <https://crates.io/crates/getrandom>  
+- **ring** <https://github.com/briansmith/ring>
+  Classical cryptographic library with limited algorithm coverage and
+  platform-specific assembly; maintenance and audit scope need checking.
+- **`zeroize`**, **`subtle`**, and **`getrandom`**
+  <https://crates.io/crates/zeroize>, <https://crates.io/crates/subtle>,
+  <https://crates.io/crates/getrandom>
   Common auxiliary crates for zeroization, constant-time helpers, and OS
   entropy. They are not adopted yet and must not be treated as a substitute for
-  provider evaluation.
+  provider evaluation or as permission to implement custom cryptography.
 
 ### C / bindings / alternative providers
 
 - **Open Quantum Safe / liboqs** <https://openquantumsafe.org/>,
-  <https://github.com/open-quantum-safe/liboqs>  
+  <https://github.com/open-quantum-safe/liboqs>
   C library and ecosystem of PQC implementations, with an OpenSSL provider
   (<https://github.com/open-quantum-safe/oqs-provider>). Build, FFI, and
   `unsafe` review would be required for Rust bindings.
 - **AWS-LC** and **aws-lc-rs** <https://github.com/aws/aws-lc>,
-  <https://github.com/aws/aws-lc-rs>  
-  Maintained C cryptographic library and its Rust wrapper; validation scope
-  and exact algorithm coverage need verification.
-- **PQClean** <https://github.com/PQClean/PQClean>  
+  <https://github.com/aws/aws-lc-rs>
+  Maintained C cryptographic library and its Rust wrapper covering classical
+  and some post-quantum algorithms; validation scope and exact algorithm
+  coverage need verification.
+- **PQClean** <https://github.com/PQClean/PQClean>
   Clean implementations of post-quantum schemes intended for research and
   integration; not a drop-in production dependency without evaluation.
-- **OpenSSL** <https://github.com/openssl/openssl>  
-  General-purpose cryptographic toolkit with recent post-quantum additions;
-  provider coverage, version requirements, and validation scope need checking.
+- **OpenSSL** <https://github.com/openssl/openssl>
+  General-purpose cryptographic toolkit with classical algorithms and recent
+  post-quantum additions; provider coverage, version requirements, and
+  validation scope need checking.
 
 ### Assurance references
 
-- **NIST CMVP** <https://csrc.nist.gov/projects/cryptographic-module-validation-program>  
+- **NIST CMVP** <https://csrc.nist.gov/projects/cryptographic-module-validation-program>
   Use to check whether a specific module/version holds a validation. ACE itself
   holds no validation, and using a validated dependency would not make ACE
   validated.
@@ -146,8 +197,16 @@ Before a library is adopted, document:
    summaries.
 4. Constant-time claims, `unsafe` usage, FFI surface, and soundness history.
 5. Secret handling: zeroization, ownership, non-cloneable types, error leakage.
-6. Algorithm coverage, parameter sets, and known-answer test availability.
+6. Algorithm coverage across classical, symmetric, KDF, and post-quantum
+   categories; available parameter sets and known-answer test availability.
 7. Failure semantics: malformed input handling, implicit rejection, error types.
-8. Platform support, MSRV, `no_std` or allocator requirements, build system.
-9. Validation or certification scope, if any, and what it excludes.
-10. Track record and process for security advisories.
+8. Randomness handling: source, failure behavior, and whether time or other
+   public inputs can influence generation; review how the provider treats
+   nonces and IVs.
+9. Platform support, MSRV, `no_std` or allocator requirements, and build system.
+10. Validation or certification scope, if any, and what it excludes.
+11. Track record and process for security advisories.
+
+Provider evaluation answers what libraries are acceptable. It does not remove
+the need for reviewed adapters, conformance tests, orchestration and session
+designs, or independent review.

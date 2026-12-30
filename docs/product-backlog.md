@@ -1,18 +1,39 @@
 # Product Backlog
 
-- **Status:** initial backlog for the pre-alpha engineering foundation
+- **Status:** initial backlog for the pre-alpha engineering foundation and
+  broader adaptive-orchestration scope
 - **Last updated:** 2026-12-30
-- **Related:** [roadmap.md](roadmap.md), [security-invariants.md](security-invariants.md)
+- **Related:** [roadmap.md](roadmap.md),
+  [architecture.md](architecture.md),
+  [security-invariants.md](security-invariants.md),
+  [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md),
+  [ADR-0008](adr/0008-temporal-coordination-as-public-input.md),
+  [ADR-0009](adr/0009-proposed-component-additions.md)
 
 ## How to read this backlog
 
 Phases are **gates**: later work does not start until the gate for its
 prerequisites is met. No dates or delivery commitments are implied.
 
+ACE's scope is adaptive cryptographic orchestration across classical and
+post-quantum cryptography. Post-quantum cryptography is a major capability
+within that scope, not the whole backlog. The capability map below shows where
+each capability is worked.
+
+| Capability | Phase 0 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Adaptive orchestration | PB-005, PB-006, PB-007 | PB-104 | PB-207, PB-211 | PB-307, PB-309 | PB-408 | PB-501 | PB-601, PB-608 |
+| State and key evolution | PB-004 | — | PB-210, PB-211 | — | PB-401, PB-402, PB-405, PB-407, PB-409 | PB-508 | PB-601, PB-608 |
+| Temporal coordination | PB-004, PB-010 | — | PB-209, PB-211 | — | PB-406 | PB-501, PB-503, PB-506 | PB-601, PB-608 |
+| Classical + PQC integration | PB-002, PB-003 | PB-101, PB-102, PB-103, PB-104, PB-105, PB-106 | PB-203 | PB-301, PB-302, PB-303, PB-304, PB-308 | — | PB-505, PB-508 | PB-601, PB-602 |
+| Agility and security policy | PB-002, PB-005 | PB-106, PB-107 | PB-206, PB-211 | PB-309 | — | PB-501, PB-505, PB-508 | PB-609 |
+| Session lifecycle and recovery | — | — | PB-208, PB-211 | PB-305 | PB-403, PB-405, PB-408 | PB-506, PB-507, PB-509 | PB-601, PB-608 |
+| Simulation, benchmarking, adversarial evaluation | PB-007, PB-008 | PB-107 | PB-204 | PB-303, PB-304 | PB-402 | PB-503 | PB-601 to PB-609 |
+
 **Status values**
 
 - **Done (baseline):** implemented, tested, and documented in the initial
-  foundation commit.
+  foundation or scope-reassessment commit.
 - **Blocked:** cannot proceed in the current environment; reason recorded.
 - **Planned:** not started.
 
@@ -32,17 +53,22 @@ prerequisites is met. No dates or delivery commitments are implied.
    with `-D warnings` pass.
 4. No new dependency without an ADR, license check, and `cargo-deny` pass; no
    custom cryptography; no `unsafe`.
-5. Security claims match evidence. No "secure", "audited", "production-ready",
-   or certification language is added without a completed review.
-6. Review by someone other than the author once the project has multiple
+5. Security claims match evidence. No "secure", "quantum-resistant",
+   "post-quantum secure", "audited", "production-ready", or certification
+   language is added without a completed review.
+6. Time is treated as public scheduling input, never as secret entropy.
+7. No secret material enters metadata records, plans, session records,
+   simulations, benchmarks, or evaluation reports.
+8. Review by someone other than the author once the project has multiple
    maintainers.
 
 ---
 
-## Phase 0 — Engineering foundation
+## Phase 0 — Engineering foundation and scope baseline
 
 **Phase gate:** clean build, tests, formatting, linting, and documentation
-locally; complete foundation docs; hosted CI confirmed once a remote exists.
+locally; complete foundation docs; broader scope and proposed components
+accepted in ADRs; hosted CI confirmed once a remote exists.
 
 ### PB-001 — Establish the Cargo workspace and crate boundaries
 
@@ -55,6 +81,8 @@ locally; complete foundation docs; hosted CI confirmed once a remote exists.
   - Dependency direction matches [ADR-0001](adr/0001-workspace-and-crate-boundaries.md);
     `ace-core` has no dependencies.
   - Workspace lints forbid `unsafe` and warn on missing docs.
+  - [ADR-0009](adr/0009-proposed-component-additions.md) records proposed
+    future crates without adding them to the workspace.
 
 ### PB-002 — Define the core domain vocabulary
 
@@ -75,6 +103,10 @@ locally; complete foundation docs; hosted CI confirmed once a remote exists.
 - **Acceptance criteria:**
   - `ace-pqc` defines the object-safe `Provider` catalog trait with
     `provider_id`, `descriptors`, and a default descriptor lookup.
+  - Documentation states that `ace-pqc` is the current provider boundary for
+    all algorithm classes (classical, post-quantum, hybrid, symmetric), that
+    the name is historical, and that a provider-neutral rename/split is
+    proposed.
   - Documentation states that descriptors are unverified declarations and that
     no cryptographic operations are exposed yet.
   - Tests cover provider identity, catalog access, and lookup hit/miss.
@@ -89,7 +121,9 @@ locally; complete foundation docs; hosted CI confirmed once a remote exists.
   - Lifecycle transition matrix, immutability of algorithm/creation time,
     duplicate insert, missing update, listing order, and metadata deletion are
     tested.
-  - Docs state that record deletion is not key destruction or erasure.
+  - Docs state that timestamps are caller-supplied, that no crate reads a
+    clock, that there is no temporal evaluation yet, and that record deletion
+    is not key destruction or erasure.
 
 ### PB-005 — Implement deterministic posture-based selection
 
@@ -104,6 +138,8 @@ locally; complete foundation docs; hosted CI confirmed once a remote exists.
   - Tests cover each posture, candidate/deprecated exclusion, ordering
     tie-breaks, catalog-order independence, no eligible algorithm, and
     context-adaptive policy.
+  - Documentation describes this as one selection step within the broader
+    orchestration vision, not the whole engine.
 
 ### PB-006 — Expose the SDK facade and runnable example
 
@@ -125,6 +161,8 @@ locally; complete foundation docs; hosted CI confirmed once a remote exists.
   - Tests cover engine integration, custom evaluator, determinism, and empty
     input.
   - No I/O, cryptography, networking, or timing is used.
+  - Documentation describes this as the seed of a broader deterministic
+    simulation capability, not a benchmark or security evaluation.
 
 ### PB-008 — Add test fixtures
 
@@ -135,13 +173,13 @@ locally; complete foundation docs; hosted CI confirmed once a remote exists.
 
 ### PB-009 — Write foundation documentation and ADRs
 
-- **Status:** Done (baseline) · **Priority:** P0
+- **Status:** Done (baseline, updated by PB-014) · **Priority:** P0
 - **Acceptance criteria:**
   - README, LICENSE, CONTRIBUTING, SECURITY, .gitignore, architecture, threat
     model, protocol pre-design constraints, security invariants, references,
-    roadmap, product backlog, and ADRs 0001–0006 exist.
-  - Documents state pre-alpha status and do not claim encryption, audit,
-    certification, or production readiness.
+    roadmap, product backlog, and ADRs 0001–0009 exist.
+  - Documents state pre-alpha status and do not claim encryption, quantum
+    resistance, audit, certification, or production readiness.
   - Internal relative links resolve.
 
 ### PB-010 — Configure formatting, linting, tests, docs, and supply-chain CI
@@ -180,31 +218,66 @@ locally; complete foundation docs; hosted CI confirmed once a remote exists.
   - Dependabot continues to propose updates.
   - Threat model T-04 and invariant INV-012 are updated.
 
+### PB-014 — Reassess scope and record the broader capability architecture
+
+- **Status:** Done (baseline) · **Priority:** P0
+- **Acceptance criteria:**
+  - [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md)
+    reframes ACE as adaptive cryptographic orchestration across classical and
+    post-quantum cryptography; PQC is a major capability, not the whole
+    purpose.
+  - [ADR-0008](adr/0008-temporal-coordination-as-public-input.md) records that
+    time is public scheduling input and never a source of secret entropy.
+  - [ADR-0009](adr/0009-proposed-component-additions.md) identifies missing
+    components (`ace-time`, `ace-lifecycle`, `ace-session`, `ace-protocol`,
+    `ace-custody`, `ace-bench`, provider-neutral decision, durable backend
+    candidate) and justifies each without adding crates.
+  - README, architecture, threat model, roadmap, backlog, protocol pre-design
+    constraints, invariants, references, crate docs, CONTRIBUTING, and SECURITY
+    are consistent with the broader scope.
+  - No protocol, primitive, key operation, or new crate is introduced.
+  - Existing tests and checks pass.
+
 ---
 
-## Phase 1 — Provider evaluation and adapter contract
+## Phase 1 — Cryptographic substrate and provider-neutral integration
 
-**Phase gate:** accepted provider ADR, recorded evaluation evidence, updated
-supply-chain policy, and no security claims beyond evidence.
+**Phase gate:** accepted provider and naming ADR(s), recorded evaluation
+evidence across classical and post-quantum categories, updated supply-chain
+policy, catalog metadata and conformance requirements, and no security or
+quantum-resistance claims.
 
-### PB-101 — Evaluate provider candidates against a recorded checklist
+### PB-101 — Evaluate provider candidates across classical and post-quantum categories
 
 - **Status:** Planned · **Priority:** P0
 - **Acceptance criteria:**
-  - At least the ecosystems listed in [references.md](references.md) are
-    evaluated against all ten checklist criteria with dated sources.
+  - Candidate ecosystems listed in [references.md](references.md) and any
+    proposed additions are evaluated against all checklist criteria with dated
+    sources.
+  - Evaluation covers classical symmetric, classical asymmetric/key agreement,
+    hash/KDF, post-quantum KEM and signatures, and any hybrid-related
+    components in scope.
   - Each candidate record notes audit scope, maintenance activity, `unsafe`/FFI
-    surface, license, MSRV, platform support, and validation status.
+    surface, license, MSRV, platform support, random-number handling, and
+    validation status.
+  - A coverage matrix shows which candidates could satisfy required families
+    and parameter sets; gaps are explicit.
   - Unverified vendor claims are marked as such.
 
-### PB-102 — Decide the first provider approach in an ADR
+### PB-102 — Decide provider architecture and naming in an ADR
 
 - **Status:** Planned · **Priority:** P0 · **Depends on:** PB-101
 - **Acceptance criteria:**
-  - ADR states which library/providers are acceptable for prototyping, which
-    are rejected and why, and under what conditions the decision is revisited.
+  - ADR states which libraries/providers are acceptable for prototyping across
+    classical and PQC categories, which are rejected and why, and under what
+    conditions the decision is revisited.
+  - ADR decides whether `ace-pqc` remains the single provider boundary or is
+    renamed to a provider-neutral name (`ace-provider` candidate) and/or split
+    into a neutral contract crate plus class-specific adapter crates.
+  - Dependency direction, public boundary, and non-production adapter crates
+    are specified.
   - No cryptographic primitive is implemented in ACE.
-  - ADR is linked from the README and backlog.
+  - ADR is linked from README, architecture, and backlog.
 
 ### PB-103 — Update dependency and license policy for selected providers
 
@@ -219,29 +292,65 @@ supply-chain policy, and no security claims beyond evidence.
 
 - **Status:** Planned · **Priority:** P0 · **Depends on:** PB-102
 - **Acceptance criteria:**
-  - A design document or ADR defines requirements for KEM, signature, key
-    agreement, AEAD, hash/KDF operations that are in scope.
+  - A design document or ADR defines requirements for classical and
+    post-quantum KEM, signature, key agreement, AEAD, and hash/KDF operations
+    that are in scope.
   - Secret types are opaque and non-cloneable where appropriate; ownership and
     zeroization expectations are stated.
   - Errors, algorithm binding, input validation, and "no silent fallback"
     behavior are specified.
+  - Randomness is permitted only from approved provider/OS facilities through
+    reviewed adapters; time is explicitly forbidden as an entropy source.
   - No operation is implemented in this item; API is reviewed before coding.
 
 ### PB-105 — Update the threat model for selected providers
 
 - **Status:** Planned · **Priority:** P1 · **Depends on:** PB-102
 - **Acceptance criteria:**
-  - Threat model T-03, T-04, T-05, T-08, T-13 are updated with provider-specific
-    risks and residual gaps.
+  - Threat model T-03, T-04, T-05, T-08, T-13, T-21, and T-22 are updated with
+    provider-specific risks and residual gaps.
   - Supply-chain assumptions (build scripts, FFI, native libraries) are
     documented.
+  - Assurance language is limited to recorded evidence; no quantum-resistance
+    claim is made.
+
+### PB-106 — Design agility catalog metadata for classical, PQC, and symmetric algorithms
+
+- **Status:** Planned · **Priority:** P0 · **Depends on:** PB-101
+- **Acceptance criteria:**
+  - Proposed catalog metadata covers class (classical, post-quantum, hybrid),
+    family, usage role (KEM, signature, key agreement, AEAD, hash/KDF),
+    parameters where needed, declared category, lifecycle status, and
+    deprecation/migration hints.
+  - Metadata remains provider-declared and unverified; no field implies a
+    security guarantee.
+  - Additions are additive and versionable; existing `AlgorithmDescriptor` and
+    selection contract remain valid or a reviewed migration is specified.
+  - PQC and classical metadata are represented symmetrically.
+  - No cryptographic operation is added.
+
+### PB-107 — Define provider conformance and validation evidence requirements
+
+- **Status:** Planned · **Priority:** P0 · **Depends on:** PB-102
+- **Acceptance criteria:**
+  - Requirements define authoritative known-answer vector sources, negative and
+    boundary tests, provenance/licensing records, failure-semantics tests, and
+    platform coverage for each approved provider.
+  - Evidence is recorded per adapter and version; use of a validated library is
+    not presented as validation of ACE.
+  - Benchmarks and functional conformance tests are distinguished from
+    security evidence.
+  - Requirements feed Phase 3 test and interoperability items.
 
 ---
 
-## Phase 2 — Protocol scope, design, and review
+## Phase 2 — Adaptive orchestration, protocol, session, and temporal design
 
-**Phase gate:** independently reviewed specification, ADR, test plan, and
-updated threat model. No protocol implementation before this gate.
+**Phase gate:** independently reviewed specifications and ADRs for the first
+protocol, orchestration model, session lifecycle and compromise recovery,
+temporal coordination, and key evolution; updated threat model, invariants, and
+test plan. No protocol, orchestration execution, or secret-handling
+implementation before this gate.
 
 ### PB-201 — Choose the first protocol scope in an ADR
 
@@ -252,6 +361,8 @@ updated threat model. No protocol implementation before this gate.
   - Non-goals and relationship to existing standards (for example TLS, IKEv2,
     CMS) are explicit.
   - Required properties from the pre-design document are mapped to spec sections.
+  - The scope's relationship to orchestration plans, sessions, keys, and
+    temporal inputs is stated.
 
 ### PB-202 — Write the protocol specification
 
@@ -262,25 +373,31 @@ updated threat model. No protocol implementation before this gate.
   - No silent fallback, implicit trust in peer algorithm choices, or undefined
     failure behavior is allowed.
   - Specification clearly labels security goals, adversary models, and
-    non-goals.
+    non-goals; no quantum-resistance or absolute security claim is made.
 
-### PB-203 — Analyze hybrid combiners and downgrade resistance
+### PB-203 — Analyze hybrid constructions and downgrade resistance
 
 - **Status:** Planned · **Priority:** P0 · **Depends on:** PB-201
 - **Acceptance criteria:**
-  - If hybrids are in scope, candidate constructions are compared against
-    current literature with cited analysis and failure conditions.
-  - Downgrade scenarios are enumerated and the chosen mechanism resists each,
-    or limitations are documented.
+  - If hybrids are in scope, candidate constructions (classical, PQC, and
+    hybrid) are compared against current literature with cited analysis and
+    failure conditions.
+  - Downgrade scenarios across classical, PQC, and hybrid classes are
+    enumerated and the chosen mechanism resists each, or limitations are
+    documented.
+  - No custom combiner or KDF is invented.
   - Analysis is reviewed by someone not authoring the design.
 
-### PB-204 — Produce the protocol test and validation plan
+### PB-204 — Produce the protocol, orchestration, session, and temporal test plan
 
 - **Status:** Planned · **Priority:** P0 · **Depends on:** PB-202
 - **Acceptance criteria:**
   - Plan lists authoritative known-answer vector sources, negative test cases,
     downgrade/replay/malformed-input cases, fuzzing targets, and
     interoperability partners.
+  - Plan covers temporal boundaries (skew, rollback, expiry), session
+    transition failures, compromise/recovery failures, and key-evolution edge
+    cases.
   - Acceptance thresholds and vector provenance/licensing are defined.
 
 ### PB-205 — Complete independent design review
@@ -288,45 +405,138 @@ updated threat model. No protocol implementation before this gate.
 - **Status:** Planned · **Priority:** P0 · **Depends on:** PB-202, PB-203
 - **Acceptance criteria:**
   - At least one qualified reviewer outside the authoring group reviews the
-    design and test plan.
+    protocol design, hybrid analysis, and orchestration/session interactions.
   - All critical/high findings are resolved; remaining findings are documented
     with rationale.
   - Review scope and outcome are recorded without overstating assurance.
 
-### PB-206 — Refresh threat model, invariants, and roadmap
+### PB-206 — Refresh threat model, invariants, and roadmap after protocol design
 
 - **Status:** Planned · **Priority:** P1 · **Depends on:** PB-205
 - **Acceptance criteria:**
   - Threat model, security invariants, backlog, and roadmap reflect the
-    accepted protocol scope.
+    accepted protocol scope and orchestration/session interactions.
   - New invariants have planned enforcement mechanisms.
+
+### PB-207 — Specify the adaptive orchestration model
+
+- **Status:** Planned · **Priority:** P0 · **Depends on:** PB-201
+- **Acceptance criteria:**
+  - A design document or ADR defines orchestration intent, policy and context
+    evaluation, candidate plan generation, deterministic plan selection,
+    plan explanation, and failure policy.
+  - Plans are non-secret metadata; they bind steps to required capability
+    classes/families, key references, session references, and temporal
+    constraints, not to secret material.
+  - Definition covers operation ordering, required versus optional steps,
+    mismatch/failure behavior (fail closed, no silent substitution), and
+    composition with provider descriptors and lifecycle status.
+  - Planner purity is specified: no primitives, I/O, clocks, or RNG in
+    planning; explicit time inputs only.
+  - The design states whether orchestration planning remains in `ace-engine` or
+    splits into `ace-orchestrator`.
+  - No orchestration execution code is implemented in this item.
+
+### PB-208 — Specify session lifecycle and compromise recovery
+
+- **Status:** Planned · **Priority:** P0 · **Depends on:** PB-201
+- **Acceptance criteria:**
+  - Design defines non-secret session descriptors/identifiers and a state
+    machine covering establishment, active use, rekey due/in progress, expiry,
+    close, failure, suspected/confirmed compromise, containment, recovery, and
+    re-establishment.
+  - Transition triggers include explicit time inputs, policy/orchestration
+    events, caller/operator actions, and failure signals; ACE does not claim to
+    detect compromise by itself.
+  - Design covers stale-session rejection, replay boundaries, partial failure,
+    containment, revocation propagation, successor activation, recovery
+    criteria, and rollback/monitoring limits.
+  - Interaction with `ace-protocol`, `ace-lifecycle`, `ace-state`, `ace-time`,
+    and `ace-custody` is specified; no secrets enter session metadata.
+  - A decision records whether the capability lives in proposed `ace-session`
+    or another reviewed component.
+
+### PB-209 — Specify temporal coordination and the `ace-time` boundary
+
+- **Status:** Planned · **Priority:** P0 · **Depends on:** ADR-0008
+- **Acceptance criteria:**
+  - Design defines public time types (timestamps, durations, validity windows,
+    effective dates, cryptoperiods, schedules, deadlines, grace periods) and
+    the explicit time-input/injected-source boundary.
+  - Pure evaluation is deterministic, clock-free, I/O-free, and independent of
+    locale/time zone unless explicitly adopted and specified.
+  - Behavior under skew, rollback, missing time, and cross-node disagreement is
+    specified as policy inputs/assumptions, including fail-closed versus grace
+    decisions; no freshness or authenticity guarantee is claimed from time.
+  - Design restates and tests that time is never used as key, seed, nonce, IV,
+    salt, or entropy.
+  - A decision records whether `ace-time` is justified as a separate crate and
+    its provisional dependencies.
+  - No temporal engine is implemented in this item.
+
+### PB-210 — Specify key evolution and data re-protection planning
+
+- **Status:** Planned · **Priority:** P0 · **Depends on:** PB-201
+- **Acceptance criteria:**
+  - Design defines key versions/generations, purposes, lineage, predecessor/
+    successor relations, validity windows, rotation, retirement, revocation,
+    and compromise propagation in non-secret metadata.
+  - Design distinguishes metadata status transitions from cryptographic
+    destruction and makes no erasure claim.
+  - Re-protection/migration planning (for example rotating old data under a new
+    key or algorithm) is specified only in terms of reviewed protocols and
+    vetted providers; no automatic re-encryption is implied.
+  - Rules for old-data access, orphaned data, missing lineage, and conflicting
+    state are specified.
+  - A decision records whether the capability lives in proposed `ace-lifecycle`
+    or another reviewed component.
+  - No evolution implementation is added in this item.
+
+### PB-211 — Update threat model, invariants, and evaluation plan for broader designs
+
+- **Status:** Planned · **Priority:** P0 · **Depends on:** PB-207, PB-208, PB-209, PB-210
+- **Acceptance criteria:**
+  - Threats T-02, T-06, T-07, T-09, T-12, T-14 to T-23 are revisited with the
+    accepted designs; new threats are added where needed.
+  - Invariants for time-as-input, no secrets in plans/sessions, plan binding,
+    recovery semantics, and evaluation evidence are recorded with planned
+    enforcement.
+  - Test and evaluation plan covers temporal, lifecycle, session, recovery,
+    orchestration, and classical/PQC integration failure modes.
 
 ---
 
-## Phase 3 — Vetted provider adapters and conformance
+## Phase 3 — Vetted providers, approved protocol, and orchestration kernel
 
 **Phase gate:** reviewed adapters, passing known-answer/negative/interoperability
-tests, and protocol implementation matching the approved specification.
+tests, protocol implementation matching the approved specification, and
+deterministic orchestration planning with plan binding matching the approved
+design.
 
 ### PB-301 — Adopt evaluated provider dependencies
 
 - **Status:** Planned · **Priority:** P0 · **Depends on:** Phase 1, Phase 2
 - **Acceptance criteria:**
-  - Only provider libraries accepted in the provider ADR are added.
+  - Only provider libraries accepted in the provider ADR are added, covering
+    the approved classical and post-quantum operations.
   - Versions are pinned; `Cargo.lock`, licenses, advisories, and sources pass
     `cargo-deny`.
   - `ace-core` remains dependency-free.
 
-### PB-302 — Implement operation adapters behind `ace-pqc`
+### PB-302 — Implement operation adapters behind the provider boundary
 
 - **Status:** Planned · **Priority:** P0 · **Depends on:** PB-104, PB-301
 - **Acceptance criteria:**
   - Adapters implement the approved operation requirements using only provider
-    libraries for primitives.
+    libraries for primitives, across the approved classical and post-quantum
+    operations.
+  - If ADR-0009's naming decision changed the provider crate, adapters live in
+    the accepted provider-neutral/class-specific crates.
   - Secret material is wrapped appropriately, not logged, and zeroized per the
     reviewed contract.
   - Error mapping is explicit; no adapter silently substitutes an algorithm or
-    downgrades parameters.
+    downgrades parameters; randomness comes only from approved provider/OS
+    facilities.
   - Unit and integration tests cover success, malformed input, and error paths.
 
 ### PB-303 — Add standard known-answer tests
@@ -335,7 +545,8 @@ tests, and protocol implementation matching the approved specification.
 - **Acceptance criteria:**
   - Known-answer tests use vectors from authoritative standards or
     implementations with recorded provenance and compatible licenses.
-  - Parameter sets in scope each have passing vectors.
+  - Parameter sets in scope for classical and post-quantum algorithms each have
+    passing vectors.
   - Tests fail loudly if adapters use wrong parameters or encodings.
 
 ### PB-304 — Add negative tests and parser fuzzing
@@ -355,9 +566,11 @@ tests, and protocol implementation matching the approved specification.
 - **Acceptance criteria:**
   - Implementation follows the approved specification; deviations require ADR
     or spec update and review.
+  - Protocol code lives in the reviewed component (proposed `ace-protocol` or
+    an accepted alternative), not inside policy, state, or provider adapters.
   - Session transcript/domain separation and no-fallback behavior are covered by
     tests, including downgrade attempts.
-  - No secret material enters `ace-state` records or logs.
+  - No secret material enters `ace-state` records, plans, sessions, or logs.
 
 ### PB-306 — Build an interoperability harness
 
@@ -368,22 +581,67 @@ tests, and protocol implementation matching the approved specification.
   - Results and any unsupported cases are documented; claims are limited to
     what was tested.
 
+### PB-307 — Implement deterministic orchestration planning
+
+- **Status:** Planned · **Priority:** P0 · **Depends on:** PB-207
+- **Acceptance criteria:**
+  - Given policy, context, provider catalog, metadata state, explicit temporal
+    inputs, and session intent, the engine produces an explainable plan or a
+    typed error.
+  - Planning is deterministic for the same explicit inputs, independent of
+    catalog order, free of hidden defaults and silent fallback, and contains no
+    primitives, I/O, clocks, or RNG.
+  - Plans contain no secret material and bind to metadata/opaque handles only.
+  - Unit/property tests cover determinism, ordering, missing capabilities,
+    incompatible constraints, temporal-edge inputs, and failure paths.
+  - The API is documented as planning only; no operation executes here.
+
+### PB-308 — Implement approved classical, PQC, and hybrid constructions
+
+- **Status:** Planned · **Priority:** P0 · **Depends on:** PB-203, PB-302
+- **Acceptance criteria:**
+  - Any hybrid construction or multi-algorithm composition is implemented
+    exactly as approved from published, reviewed designs using vetted
+    providers; no custom combiner or KDF is introduced.
+  - Component ciphertexts, public keys, transcript, and context binding follow
+    the approved design; component failure never yields usable keying material.
+  - Tests cover each approved classical, post-quantum, and hybrid combination,
+    including failure and downgrade cases.
+  - Documentation states the analyzed adversary models and limitations; no
+    blanket quantum-resistance claim is made.
+
+### PB-309 — Bind protocol and provider operations to plans and key records
+
+- **Status:** Planned · **Priority:** P0 · **Depends on:** PB-305, PB-307
+- **Acceptance criteria:**
+  - An operation executes only when its descriptor, algorithm, plan step, key
+    record identity, and key status match the selected plan and policy.
+  - Mismatches, deprecated/inactive keys, or unavailable providers fail closed
+    with typed errors; no silent substitution or downgrade occurs.
+  - Executed steps can produce non-secret metadata receipts suitable for
+    state/session updates; receipts contain no secret material.
+  - Tests cover wrong descriptor, plan tampering, stale key status, skipped
+    steps, and provider substitution.
+
 ---
 
-## Phase 4 — Lifecycle, persistence, and key custody
+## Phase 4 — State, key evolution, temporal coordination, and custody
 
 **Phase gate:** durable metadata store passing contract tests, reviewed custody
-boundary, and documented rotation/retirement behavior.
+boundary, deterministic clock-free temporal engine, key-evolution model and
+workflows, and documented metadata/custody coordination semantics. No secret
+material may enter metadata records.
 
 ### PB-401 — Implement a durable metadata `StateStore` backend
 
 - **Status:** Planned · **Priority:** P0
 - **Acceptance criteria:**
-  - Backend persists only `KeyRecord` metadata and passes the shared contract
-    suite.
+  - Backend persists only approved non-secret metadata records and passes the
+    shared contract suite.
   - Concurrency, atomicity, durability, backup, and failure behavior are
     documented and tested.
   - No secret material is accepted or stored.
+  - Any persistence dependency is approved by ADR and passes `cargo-deny`.
 
 ### PB-402 — Extract shared `StateStore` conformance tests
 
@@ -392,6 +650,8 @@ boundary, and documented rotation/retirement behavior.
   - A reusable suite verifies insert/get/update/delete/list, duplicate handling,
     lifecycle transitions, immutable fields, and error mapping.
   - Both `MemoryStateStore` and the durable backend run the same suite.
+  - Suites can be extended for approved session/evolution records without
+    weakening existing checks.
 
 ### PB-403 — Define the key-custody boundary
 
@@ -399,42 +659,113 @@ boundary, and documented rotation/retirement behavior.
 - **Acceptance criteria:**
   - ADR and interface define opaque secret handles, ownership, zeroization,
     error handling, and caller-supplied OS keystore/HSM integration points.
-  - The interface prohibits secret material from entering `ace-state` types.
+  - A decision records whether the boundary is proposed `ace-custody` or an
+    accepted alternative.
+  - The interface prohibits secret material from entering `ace-state`,
+    orchestration plans, session metadata, and evaluation reports.
+  - Secret generation/use uses approved randomness only; time is not an input
+    to secret generation.
   - Threat model and invariants are updated with secret-handling rules.
 
 ### PB-404 — Specify metadata sensitivity and access control
 
 - **Status:** Planned · **Priority:** P1 · **Depends on:** PB-401
 - **Acceptance criteria:**
-  - Metadata confidentiality/integrity requirements are documented (identifiers,
-    algorithm choices, timestamps can be sensitive).
-  - Backend expectations for authorization, audit, and integrity are defined.
+  - Metadata confidentiality/integrity requirements are documented (key
+    identifiers, algorithm choices, timestamps, lineage, session metadata, and
+    plans can be sensitive).
+  - Backend expectations for authorization, audit, retention, and integrity are
+    defined.
   - Any metadata encryption uses vetted libraries, never custom crypto.
 
-### PB-405 — Define rotation, retirement, and compromise workflows
+### PB-405 — Define and test rotation, retirement, and compromise workflows
 
 - **Status:** Planned · **Priority:** P1 · **Depends on:** PB-403
 - **Acceptance criteria:**
-  - Workflows specify status transitions, protocol behavior, and operator
-    actions for rotation, expiry, retirement, and compromise.
-  - Tests cover transitions and protocol refusal for non-usable statuses.
-  - Documentation clarifies that "Destroyed" status does not prove erasure.
+  - Workflows specify metadata transitions, orchestration/session effects, and
+    operator actions for rotation, expiry, retirement, revocation, and
+    compromise propagation.
+  - Tests cover transitions and refusal of non-usable statuses by protocol and
+    orchestration paths.
+  - Documentation clarifies that `Destroyed` status and record deletion do not
+    prove erasure.
+  - Recovery/re-protection effects are listed with explicit limits.
+
+### PB-406 — Implement deterministic temporal coordination (`ace-time` candidate)
+
+- **Status:** Planned · **Priority:** P0 · **Depends on:** PB-209
+- **Acceptance criteria:**
+  - Pure crate/module evaluates validity windows, effective dates,
+    cryptoperiods, schedules, deadlines, and grace periods from explicit public
+    time inputs.
+  - No system clock read, I/O, network, RNG, or time-derived secret exists in
+    the implementation; dependency policy matches the accepted design.
+  - Deterministic boundary tests cover interval edges, expiry, grace periods,
+    rollover, and simulated skew/rollback per the design.
+  - Documentation states time assumptions and limits; time is explicitly not
+    an entropy or freshness guarantee.
+  - If a separate `ace-time` crate is created, it is added by ADR and the
+    workspace dependency rules are updated.
+
+### PB-407 — Implement key evolution metadata and planning (`ace-lifecycle` candidate)
+
+- **Status:** Planned · **Priority:** P0 · **Depends on:** PB-210, PB-401
+- **Acceptance criteria:**
+  - Metadata and pure planning cover versions/generations, lineage, purposes,
+    successor/predecessor relations, rotation, retirement, revocation, and
+    compromise propagation as designed.
+  - Existing `KeyRecord` data can be represented or migrated through a documented,
+    reviewed path; immutability and lifecycle invariants are preserved.
+  - Planning is deterministic, metadata-only, and produces explicit plans or
+    typed errors; it never holds secret material.
+  - Tests cover lineage cycles, missing successors, premature retirement,
+    revoked/compromised propagation, and old-data access cases.
+  - If a separate `ace-lifecycle` crate is created, it is added by ADR.
+
+### PB-408 — Define and implement metadata–custody coordination
+
+- **Status:** Planned · **Priority:** P0 · **Depends on:** PB-403, PB-407
+- **Acceptance criteria:**
+  - Ordering and idempotency for rotation/creation, activation, use, retirement,
+    revocation, and destruction across metadata and opaque custody handles are
+    documented.
+  - Failure and crash scenarios are specified and tested with a fake custody
+    handle; partial states, retries, and reconciliation are explicit.
+  - Documentation does not claim atomicity, rollback, or recovery guarantees
+    unless demonstrated and scoped.
+  - No secret material crosses into metadata types, logs, or errors.
+
+### PB-409 — Isolate durable state backend crate(s)
+
+- **Status:** Planned · **Priority:** P1 · **Depends on:** PB-401
+- **Acceptance criteria:**
+  - A storage ADR decides whether concrete backend(s) live in separate crates
+    (proposed) or elsewhere, with names, dependencies, and default features.
+  - Backend crate(s) depend on `ace-state` without pushing storage dependencies
+    into `ace-core` or `ace-state`'s pure contract.
+  - Backend passes the shared conformance suite and `cargo-deny`; no hosted or
+    network service is required by default.
 
 ---
 
-## Phase 5 — Adaptive policy, SDK hardening, and simulation
+## Phase 5 — Adaptive policy, session lifecycle, recovery, SDK, and simulation
 
-**Phase gate:** reviewed policy validation, API stability policy, and expanded
-deterministic simulations.
+**Phase gate:** reviewed policy validation, session lifecycle and recovery
+implementation matching design, SDK stability policy, and expanded
+deterministic simulation. No commercial, network, or secret-bearing dependency
+enters the core.
 
 ### PB-501 — Add versioned policy inputs and validation
 
 - **Status:** Planned · **Priority:** P0
 - **Acceptance criteria:**
-  - Any new context or policy inputs are additive, versioned, and covered by
-    unit tests.
+  - New context or policy inputs (for example deployment profile, regulatory
+    constraints, retention, explicit temporal windows, lifecycle state) are
+    additive, versioned, and covered by unit tests.
+  - Policy inputs accept explicit time values where needed and never cause a
+    hidden clock read; time remains a scheduling input, not entropy.
   - Policy validation reports misconfiguration without silently changing
-    posture.
+    posture or falling back.
   - No remote policy fetching or telemetry is introduced.
 
 ### PB-502 — Define SDK versioning and deprecation policy
@@ -451,11 +782,15 @@ deterministic simulations.
 
 - **Status:** Planned · **Priority:** P1 · **Depends on:** PB-501
 - **Acceptance criteria:**
-  - Scenarios cover policy matrix combinations, failure cases, and future
-    peer-capability inputs.
-  - Reports remain deterministic and offline; any serialization format is
-    versioned and validated.
-  - Docs continue to state that simulation is not a security evaluation.
+  - `ace-sim` scenarios cover policy matrix combinations, temporal schedules
+    and edge times, key evolution, session lifecycles, recovery plans, failure
+    cases, and future peer-capability inputs.
+  - Simulation remains deterministic, offline, clock-free, crypto-free, and
+    free of wall-clock timing; time is an explicit scenario input.
+  - Reports remain deterministic; any serialization format is versioned and
+    validated.
+  - Docs state simulation is a planning aid, not a security evaluation or
+    benchmark.
 
 ### PB-504 — Audit core independence
 
@@ -471,17 +806,74 @@ deterministic simulations.
 
 - **Status:** Planned · **Priority:** P1
 - **Acceptance criteria:**
-  - Guide explains what each posture does and does not guarantee, with example
-    policies clearly labeled as examples.
-  - Known misuse cases (for example `ClassicalOnly` for archive data) are
-    highlighted.
-  - No example profile is labeled recommended for all users.
+  - Guide explains what each posture does and does not guarantee across
+    classical, post-quantum, and hybrid classes, with example policies clearly
+    labeled as examples.
+  - Known misuse cases (for example `ClassicalOnly` for long-lived data,
+    treating a declared NIST category as proof, or treating time as entropy)
+    are highlighted.
+  - No example profile is labeled recommended for all users, and no
+    quantum-resistance claim is made.
+
+### PB-506 — Implement session lifecycle engine (`ace-session` candidate)
+
+- **Status:** Planned · **Priority:** P0 · **Depends on:** PB-208, PB-305, PB-406, PB-407
+- **Acceptance criteria:**
+  - Non-secret session metadata, states, and transitions match the accepted
+    design; session keys/secrets never appear in session records.
+  - Time-driven triggers (expiry, rekey due, grace periods) consume explicit
+    temporal inputs; no system clock, I/O, or RNG exists in the session
+    planning layer.
+  - Integration with orchestration plans, key lifecycle records, and protocol
+    execution uses explicit bindings; invalid transitions and stale references
+    fail closed.
+  - Tests cover the full transition matrix, boundary times, failure paths, and
+    deterministic replay.
+  - If a separate `ace-session` crate is created, it is added by ADR.
+
+### PB-507 — Implement compromise recovery orchestration
+
+- **Status:** Planned · **Priority:** P0 · **Depends on:** PB-208, PB-506
+- **Acceptance criteria:**
+  - Recovery accepts explicit caller/operator compromise or failure signals;
+    docs state ACE does not detect compromise or guarantee recovery.
+  - Containment, revocation/compromise propagation, session termination,
+    successor activation, re-establishment planning, and recovery verification
+    steps follow the accepted design and integrate with custody/state safely.
+  - Tests cover partial failure, stale keys/sessions, repeated signals,
+    split-brain, and recovery interrupted by time boundaries.
+  - No claim of complete remediation or erasure is made.
+
+### PB-508 — Implement policy-driven migration and deprecation planning
+
+- **Status:** Planned · **Priority:** P1 · **Depends on:** PB-501, PB-407
+- **Acceptance criteria:**
+  - Algorithms/providers can be marked deprecated or retired in catalog/policy
+    data, and plans identify affected keys, sessions, and data classes.
+  - Migration schedules use explicit temporal inputs and distinguish policy
+    planning from actual data re-protection.
+  - Any re-protection requires approved protocols and vetted providers; no
+    automatic re-encryption or quantum-resistance guarantee is implied.
+  - Tests cover classical-to-PQC, PQC-to-successor, hybrid transitions, and
+    unmigratable/unknown states.
+
+### PB-509 — Persist non-secret session metadata
+
+- **Status:** Planned · **Priority:** P1 · **Depends on:** PB-401, PB-506
+- **Acceptance criteria:**
+  - Approved session metadata records persist through the `StateStore`
+    contract or a reviewed companion store; no session keys or secrets are
+    stored.
+  - Retention, expiry cleanup, and list/query behavior are documented and
+    tested; deletion is not represented as cryptographic erasure.
+  - Conformance tests cover restart, stale records, and invalid transitions.
 
 ---
 
-## Phase 6 — Adversarial testing, audit, and pilot evaluation
+## Phase 6 — Benchmarking, adversarial evaluation, audit, and pilots
 
-**Phase gate:** completed adversarial/audit work, resolved or accepted findings,
+**Phase gate:** benchmark and adversarial evaluation results recorded with
+scope and limits, findings resolved or accepted, independent audit complete,
 and explicitly scoped pilots that do not claim production readiness.
 
 ### PB-601 — Build the adversarial test suite
@@ -489,16 +881,20 @@ and explicitly scoped pilots that do not claim production readiness.
 - **Status:** Planned · **Priority:** P0
 - **Acceptance criteria:**
   - Property tests, fuzzing runs, downgrade/replay/malformed-input tests, and
-    error-path tests cover the implemented protocol and adapters.
+    error-path tests cover implemented providers, protocol, orchestration, and
+    session/evolution code.
+  - Adversarial cases include time skew/rollback, stale sessions, provider
+    substitution, compromise propagation, recovery failure, and premature key
+    retirement.
   - Failure cases never yield usable keying material or silent fallback.
   - Mutation-testing or coverage gaps are reviewed where practical.
 
-### PB-602 — Conduct side-channel review
+### PB-602 — Conduct side-channel and timing review
 
 - **Status:** Planned · **Priority:** P0
 - **Acceptance criteria:**
-  - Secret-dependent paths, error behavior, and library assumptions are
-    reviewed by qualified reviewers.
+  - Secret-dependent paths, error behavior, session/temporal handling, and
+    library assumptions are reviewed by qualified reviewers.
   - Residual risks and untested platforms are documented.
   - Findings are fixed or explicitly accepted.
 
@@ -506,17 +902,19 @@ and explicitly scoped pilots that do not claim production readiness.
 
 - **Status:** Planned · **Priority:** P0
 - **Acceptance criteria:**
-  - Audit scope, version/commit, and assumptions are recorded.
+  - Audit scope, version/commit, and assumptions are recorded, covering the
+    implemented components and their orchestration/session/temporal/evolution
+    interactions as applicable.
   - Findings are remediated or documented with risk acceptance.
   - Public summary accurately states what was and was not reviewed; no
-    certification claim is made.
+    certification or quantum-resistance claim is made.
 
 ### PB-604 — Run constrained pilot evaluations
 
 - **Status:** Planned · **Priority:** P0 · **Depends on:** PB-603
 - **Acceptance criteria:**
-  - Pilots have documented scope, data limits, monitoring, rollback, and
-    explicit risk acceptance.
+  - Pilots have documented scope, data limits, monitoring, rollback, clock and
+    time assumptions, and explicit risk acceptance.
   - Feedback informs backlog; pilot results are not generalized beyond tested
     environments.
 
@@ -533,6 +931,46 @@ and explicitly scoped pilots that do not claim production readiness.
 - **Status:** Planned · **Priority:** P1
 - **Acceptance criteria:**
   - Checklist covers audit closure, API stability, docs, CI, dependency policy,
-    incident response, and claim review.
+    incident response, evaluation evidence, and claim review.
   - No release is labeled production-ready unless the checklist is met and
     independently reviewed.
+
+### PB-607 — Build reproducible benchmarking harness (`ace-bench` candidate)
+
+- **Status:** Planned · **Priority:** P0 · **Depends on:** PB-302, PB-307, PB-506
+- **Acceptance criteria:**
+  - Harness measures selection/orchestration planning and approved provider,
+    protocol, and session operations with fixed, documented inputs.
+  - Environment, versions, parameters, warm-up, and measurement methodology are
+    recorded; results are reproducible within stated variance.
+  - Inputs and reports never contain secret material; benchmark builds are
+    non-production and not part of production dependency paths.
+  - Documentation states results are performance/cost evidence only, not
+    side-channel or security evidence.
+  - If a separate `ace-bench` crate is created, it is added by ADR.
+
+### PB-608 — Run adversarial evaluation exercises
+
+- **Status:** Planned · **Priority:** P0 · **Depends on:** PB-601
+- **Acceptance criteria:**
+  - Scenario corpus covers policy misuse, time manipulation, downgrade,
+    provider/plan substitution, replay, stale sessions, compromise propagation,
+    recovery failure, and resource exhaustion.
+  - Exercises combine automated scenarios with documented manual/red-team review
+    of assumptions and operator workflows.
+  - Findings are triaged into backlog items with severity and evidence; negative
+    results (cases handled as designed) are recorded without being called proof.
+  - Evaluation materials contain no production secrets.
+
+### PB-609 — Maintain an evaluation evidence register
+
+- **Status:** Planned · **Priority:** P1
+- **Depends on:** PB-601, PB-603, PB-607, PB-608
+- **Acceptance criteria:**
+  - Register maps public claims to tests, benchmarks, adversarial findings,
+    audit reports, or design rationale, with commit/version and scope.
+  - Functional, performance, and security evidence are clearly distinguished;
+    simulation is not listed as security evidence.
+  - Out-of-scope conditions and known residual risks are recorded alongside
+    positive results.
+  - Updated at every phase gate and before any release or public claim.

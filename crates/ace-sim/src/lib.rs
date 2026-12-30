@@ -1,11 +1,20 @@
 //! # ACE Sim
 //!
-//! Deterministic, in-memory scenario runner for policy and catalog experiments.
+//! Deterministic, in-memory scenario runner for policy and catalog experiments,
+//! and the foundation for ACE's broader simulation capability.
+//!
+//! ACE's scope includes simulation, benchmarking, and adversarial evaluation.
+//! This crate is the deterministic simulation component: it currently runs
+//! selection scenarios and is intended to expand to temporal schedules, key
+//! evolution, session lifecycles, compromise/recovery plans, and adversarial
+//! what-if scenarios using explicit inputs. Real timing measurements belong to
+//! the proposed non-production `ace-bench` crate, not here.
 //!
 //! The simulator is a thin harness around caller-supplied evaluation logic. It
-//! performs no cryptography, no I/O, no network access, and no timing. It is
-//! intended to make policy behavior easy to inspect and test; it is not a
-//! security evaluation, a formal analysis, or evidence that a policy is safe.
+//! performs no cryptography, no I/O, no network access, no clock reads, and no
+//! wall-clock timing. Time, when added, must be an explicit scenario input and
+//! never a source of entropy. It is not a security evaluation, a formal
+//! analysis, a benchmark, or evidence that a policy or workflow is safe.
 //!
 //! ## Status
 //!

@@ -1,6 +1,6 @@
 # ace-state
 
-Metadata-only key lifecycle state for ACE.
+Metadata-only cryptographic key lifecycle state for ACE.
 
 ## Responsibilities
 
@@ -10,11 +10,25 @@ Metadata-only key lifecycle state for ACE.
 - `MemoryStateStore`, a deterministic in-memory reference store for tests and
   local prototypes.
 
+## Position in the broader scope
+
+`ace-state` owns records and the storage contract for cryptographic state. It
+does not own lifecycle policy: temporal coordination is proposed for
+`ace-time`, key-evolution and compromise propagation planning for
+`ace-lifecycle`, sessions for `ace-session`, and secret handling for
+`ace-custody` ([ADR-0009](../../docs/adr/0009-proposed-component-additions.md)).
+Those components do not exist yet.
+
+Timestamps in records are caller-supplied Unix epoch seconds. The crate never
+reads a clock; time is public scheduling input and never a source of secret
+entropy ([ADR-0008](../../docs/adr/0008-temporal-coordination-as-public-input.md)).
+
 ## Security boundary
 
 This crate does **not** store, accept, or destroy secret keys or key material.
 Deleting a record removes metadata only and is not cryptographic erasure.
-Durable storage, access control, transactions, and key custody are future work.
+Durable storage, access control, transactions, key evolution, session
+metadata, and key custody are future work.
 
 ## Status
 

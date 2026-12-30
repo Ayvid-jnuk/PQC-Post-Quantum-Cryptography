@@ -1,10 +1,22 @@
 //! # ACE Core
 //!
-//! Dependency-free domain vocabulary for the Adaptive Cryptographic Engine (ACE).
+//! Dependency-free domain vocabulary for the Adaptive Cryptographic Engine
+//! (ACE).
 //!
-//! This crate defines identifiers, algorithm metadata, security context, and
-//! policy postures. It deliberately contains no cryptographic operations, no
-//! I/O, no randomness, no clock access, and no third-party dependencies.
+//! ACE's scope is adaptive cryptographic orchestration across classical and
+//! post-quantum cryptography, with state and key evolution, temporal
+//! coordination, algorithm agility and security policy, session lifecycle and
+//! compromise recovery, and simulation/benchmarking/adversarial evaluation.
+//! Post-quantum algorithms are represented alongside classical ones; they are
+//! not the crate's organizing purpose.
+//!
+//! This crate currently defines identifiers, algorithm metadata, security
+//! context, and policy postures. Future additive vocabulary for time, sessions,
+//! orchestration intent, and key evolution is proposed in `docs/adr/0009`.
+//! The crate deliberately contains no cryptographic operations, no I/O, no
+//! randomness, no clock access, no temporal evaluation, no secret material,
+//! and no third-party dependencies. Time is public scheduling input, never a
+//! source of secret entropy.
 //!
 //! ## Status
 //!

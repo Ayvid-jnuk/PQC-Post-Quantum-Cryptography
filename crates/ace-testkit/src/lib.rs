@@ -3,7 +3,10 @@
 //! Test utilities and deterministic fixtures for ACE crates.
 //!
 //! This crate is intended for tests, examples, and simulations only. It is not
-//! a production provider and performs no cryptography.
+//! a production provider and performs no cryptography. In the broader adaptive
+//! orchestration scope it is the expected home for temporal, evolution,
+//! session, recovery, and adversarial fixtures as those components are
+//! accepted.
 //!
 //! ```
 //! use ace_core::{AlgorithmClass, AlgorithmFamily, AlgorithmStatus};

@@ -1,8 +1,8 @@
 # ace-engine
 
-Deterministic policy evaluation and orchestration boundary for ACE.
+Policy evaluation and orchestration planning boundary for ACE.
 
-## Responsibilities
+## Responsibilities today
 
 - `Policy`: maps a `SecurityContext` and `AlgorithmFamily` to a
   `PolicyPosture`. Closures with the matching signature implement `Policy`
@@ -22,5 +22,17 @@ Deterministic policy evaluation and orchestration boundary for ACE.
    identifier.
 4. Return the first candidate, or `EngineError::NoEligibleAlgorithm`.
 
-Selection is metadata planning only. The engine does not implement cryptography,
-execute protocol operations, negotiate with peers, or verify provider claims.
+## Broader scope (not implemented)
+
+ACE's target is adaptive cryptographic orchestration across classical and
+post-quantum cryptography. `ace-engine` is the proposed home of deterministic
+**orchestration planning**: turning policy, context, catalog capabilities,
+metadata state, explicit temporal inputs, and session intent into an
+explainable plan across providers, protocols, lifecycle, and sessions
+(PB-207, PB-307). If that responsibility grows too broad, a later ADR may split
+it into an orchestrator crate.
+
+Selection remains metadata planning only. The engine does not implement
+cryptography, execute protocol operations, negotiate with peers, evaluate
+schedules, manage sessions, read clocks, verify provider claims, or handle
+secrets. Time enters only as an explicit future input, never as entropy.

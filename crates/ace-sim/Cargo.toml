@@ -1,6 +1,6 @@
 [package]
 name = "ace-sim"
-description = "Deterministic, in-memory policy scenario simulation for the Adaptive Cryptographic Engine (ACE)."
+description = "Deterministic, offline simulation for ACE policy and orchestration scenarios (selection scenarios in the foundation)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

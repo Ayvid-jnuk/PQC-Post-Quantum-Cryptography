@@ -2,16 +2,26 @@
 
 - **Status:** pre-design; no protocol is specified, selected, or implemented
 - **Last reviewed:** 2026-12-30
-- **Related:** [threat-model.md](threat-model.md),
-  [ADR-0004](adr/0004-defer-protocol-implementation.md)
+- **Related:** [architecture.md](architecture.md),
+  [threat-model.md](threat-model.md),
+  [ADR-0004](adr/0004-defer-protocol-implementation.md),
+  [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md),
+  [ADR-0008](adr/0008-temporal-coordination-as-public-input.md)
 
 ## Purpose and status
 
 The project brief requires documentation of protocol design. At this stage,
 ACE has **no protocol design**. The initial foundation intentionally implements
-only metadata selection and metadata state. This document records the
-constraints, questions, and review gates that any future protocol proposal must
-satisfy before design or implementation starts.
+only metadata selection and metadata state.
+
+Protocols are one component of a broader vision: adaptive cryptographic
+orchestration across classical and post-quantum cryptography, with state and
+key evolution, temporal coordination, algorithm agility and policy, session
+lifecycle and compromise recovery, and simulation/benchmarking/adversarial
+evaluation. A protocol specification must fit that architecture rather than
+define it alone. This document records the constraints, questions, and review
+gates that any future protocol proposal must satisfy before design or
+implementation starts.
 
 It is not a wire-format specification, a cryptographic construction, or a
 selection of algorithms. Algorithm and paper names below are references for
@@ -36,6 +46,10 @@ work is done would create avoidable risk:
    should be chosen from a summary or a blog post.
 5. **No key custody boundary exists.** A protocol that cannot safely own,
    use, and destroy secret material cannot be implemented responsibly here yet.
+6. **Orchestration, session, and temporal models are not designed.** Plans,
+   session lifecycles, compromise recovery, key evolution, and temporal
+   coordination need reviewed designs (Phase 2, PB-207 to PB-210) so that
+   protocol messages and state transitions bind cleanly to them.
 
 [ADR-0004](adr/0004-defer-protocol-implementation.md) records the decision to
 defer protocol implementation until explicit gates are met.
@@ -146,8 +160,26 @@ each property explicitly.
 ### 10. Agility and deprecation
 
 - Algorithms must be replaceable without redesigning the entire protocol.
+- Classical, post-quantum, and hybrid classes are peer concerns; no class is
+  assumed to be the default outside explicit policy.
 - Deprecated algorithms must be identifiable and rejectable by policy.
 - Migrating away from a broken algorithm must have a documented path.
+- Supporting a post-quantum or hybrid algorithm is not a claim of quantum
+  resistance.
+
+### 11. Orchestration, session, and temporal integration
+
+- Protocol operations must bind to explicit orchestration plans and selected
+  descriptors; an operation may not silently substitute a different algorithm,
+  key, or step.
+- Session state, rekey, expiry, close, and compromise/recovery transitions must
+  use the accepted session lifecycle model and remain free of secret material
+  in metadata.
+- Time enters protocol logic only as explicit public scheduling input, never as
+  entropy or as an unverified freshness oracle. Skew, rollback, and clock
+  disagreement assumptions must be stated (ADR-0008).
+- Protocol code lives in a reviewed component separate from policy, provider
+  adapters, state storage, and custody.
 
 ## Open questions
 
@@ -175,6 +207,14 @@ each property explicitly.
     external audits or validations, if any, are prerequisites for a pilot?
 11. **Versioning:** How are protocol versions and algorithm identifiers encoded
     and bound, and what is the migration policy for breaking changes?
+12. **Orchestration binding:** Which parts of a protocol exchange are driven by
+    orchestration plans versus protocol state, and how are mismatches rejected?
+13. **Session and recovery:** Which session states, rekey triggers, expiry
+    rules, and compromise/recovery transitions belong to the protocol, the
+    proposed session layer, or the caller?
+14. **Temporal assumptions:** Which time inputs affect protocol behavior, and
+    how are skew, rollback, and cross-node disagreement handled without
+    treating time as entropy or freshness proof?
 
 ## Explicit non-goals at this stage
 
@@ -192,13 +232,18 @@ merged:
 1. **Scope ADR** naming the problem, non-goals, and related standards.
 2. **Protocol specification** with message encodings, state machine, error
    handling, versioning, and security considerations.
-3. **Updated threat model** covering the new assets and trust boundaries.
-4. **Provider evaluation and ADR** selecting vetted libraries and defining
-   secret-handling and error interfaces.
-5. **Test plan** including standard known-answer vectors, negative tests,
-   downgrade tests, and fuzzing targets.
-6. **Independent cryptographic/security review** of the design before treating
+3. **Reviewed orchestration, session/recovery, temporal, and key-evolution
+   designs** sufficient to define how protocol operations bind to plans,
+   metadata, opaque custody handles, and explicit time inputs.
+4. **Updated threat model** covering the new assets and trust boundaries.
+5. **Provider evaluation and ADR** selecting vetted classical/PQC libraries
+   and defining secret-handling and error interfaces.
+6. **Test plan** including standard known-answer vectors, negative tests,
+   downgrade tests, temporal/session/recovery cases, and fuzzing targets.
+7. **Independent cryptographic/security review** of the design before treating
    it as suitable for any real deployment.
-7. **Documentation** clearly stating what is and is not guaranteed.
+8. **Documentation** clearly stating what is and is not guaranteed, with no
+   quantum-resistance or production-readiness claim.
 
-Until these are met, the workspace remains a policy-selection foundation only.
+Until these are met, the workspace remains a metadata, selection, and planning
+foundation only; it does not implement protocols or cryptographic operations.

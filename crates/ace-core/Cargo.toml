@@ -1,6 +1,6 @@
 [package]
 name = "ace-core"
-description = "Dependency-free domain model and policy vocabulary for the Adaptive Cryptographic Engine (ACE)."
+description = "Dependency-free domain vocabulary and policy model for the Adaptive Cryptographic Engine (ACE)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

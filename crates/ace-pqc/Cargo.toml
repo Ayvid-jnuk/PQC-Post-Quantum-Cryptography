@@ -1,6 +1,6 @@
 [package]
 name = "ace-pqc"
-description = "Provider boundary between ACE and vetted cryptographic libraries (metadata only in the initial foundation)."
+description = "Provider boundary between ACE and vetted classical, post-quantum, and symmetric cryptographic libraries (metadata catalog in the foundation)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

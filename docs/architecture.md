@@ -1,85 +1,133 @@
 # Architecture
 
-- **Status:** initial engineering foundation (pre-alpha)
+- **Status:** engineering foundation and target architecture (pre-alpha)
 - **Last reviewed:** 2026-12-30
 - **Related ADRs:** [0001](adr/0001-workspace-and-crate-boundaries.md),
   [0002](adr/0002-core-independence-from-commercial-platform.md),
   [0003](adr/0003-no-custom-cryptography.md),
   [0004](adr/0004-defer-protocol-implementation.md),
   [0005](adr/0005-deterministic-posture-based-selection.md),
-  [0006](adr/0006-state-crate-is-metadata-only.md)
+  [0006](adr/0006-state-crate-is-metadata-only.md),
+  [0007](adr/0007-adaptive-cryptographic-orchestration-scope.md),
+  [0008](adr/0008-temporal-coordination-as-public-input.md),
+  [0009](adr/0009-proposed-component-additions.md)
 
 ## Purpose of this document
 
-This document describes the intended shape of ACE, what the current foundation
-actually implements, and where the boundaries are between policy, providers,
-state, and any future protocol work. It is a design map, not a security
+This document describes ACE's capability model, what the current foundation
+actually implements, and how the broader adaptive cryptographic engine is
+expected to fit together. It separates **implemented** components from
+**proposed** components and design work. It is a design map, not a security
 assurance document.
 
-## Goals
+## Scope and capability model
 
-- Separate **policy** (what an application requires) from **implementation**
-  (which vetted library performs an operation).
-- Make algorithm choice **explicit and deterministic** for a given catalog,
-  context, and policy.
-- Keep the core domain model small, dependency-free, and independent of any
-  commercial service or paid API.
-- Make cryptographic agility a first-class concern, including migration away
-  from classical-only public-key algorithms.
-- Provide a repository where security-relevant changes require design review,
-  tests, and documentation.
-- Keep the foundation honest: no primitives, protocols, or guarantees before
-  they are designed, implemented, tested, and reviewed.
+ACE is an **adaptive cryptographic engine**: it coordinates the use of
+classical and post-quantum cryptography under explicit security policy,
+cryptographic state, and public scheduling inputs. It delegates every
+cryptographic primitive and operation to vetted libraries behind reviewed
+adapters ([ADR-0003](adr/0003-no-custom-cryptography.md)).
+
+The scope was reassessed in
+[ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md). Post-quantum
+cryptography is a major capability within ACE, not the whole purpose and not
+the organizing principle for every layer.
+
+| Capability | Architectural meaning | Current status | Planned home |
+| --- | --- | --- | --- |
+| **Adaptive cryptographic orchestration** | Compile policy, context, state, time, and intent into explicit, deterministic plans; coordinate approved operations, sessions, and recovery without executing primitives in planning code | One-step selection implemented in `ace-engine`; multi-step orchestration proposed | `ace-engine` (orchestration planning), proposed `ace-session`, `ace-protocol` |
+| **Cryptographic state and key evolution** | Non-secret records and planning for key versions, lineage, purposes, rotation, retirement, revocation, compromise propagation, and re-protection | Minimal record + status machine implemented in `ace-state`; evolution model proposed | `ace-state` (records/storage contract), proposed `ace-lifecycle` |
+| **Temporal coordination** | Deterministic evaluation of effective dates, validity windows, cryptoperiods, rotation/rekey schedules, session lifetimes, deadlines, and grace periods using public time input | Caller-supplied timestamps stored in key records; no temporal evaluation exists | Proposed `ace-time`; vocabulary may begin in `ace-core` |
+| **Classical and post-quantum integration** | One provider boundary for classical symmetric/asymmetric algorithms, KDFs, post-quantum algorithms, and approved hybrid constructions | Metadata catalog accepts `Classical`, `PostQuantum`, and `Hybrid` classes; no operations or adapters | `ace-pqc` today; provider-neutral rename/split to be decided in Phase 1 |
+| **Algorithm agility and security policy** | Explicit postures, deterministic ordering, no hidden defaults or silent fallback, versioned policy inputs, deprecation and migration planning | `Policy` trait, four postures, deterministic selection, active-only filtering implemented | `ace-core` (policy vocabulary), `ace-engine` (evaluation), `ace-sdk` facade |
+| **Session lifecycle and compromise recovery** | State machine and plans for establishment, active use, rekey, expiry, close, failure, containment, recovery, and re-establishment | Not implemented; no session types exist | Proposed `ace-session`, with `ace-protocol`, `ace-lifecycle`, `ace-custody`, `ace-time` |
+| **Simulation, benchmarking, and adversarial evaluation** | Deterministic what-if simulation; reproducible measurement of real implementations; adversarial scenario corpus and review | Deterministic selection simulation and fixtures implemented | `ace-sim` and `ace-testkit` expand; proposed `ace-bench`; evaluation program spans all layers |
+
+## Design principles
+
+1. **Policy is separate from implementation.** Security policy, orchestration
+   plans, and domain vocabulary must not depend on which library implements an
+   algorithm.
+2. **Planning is deterministic; execution touches the outside world.** Policy
+   selection, orchestration planning, temporal evaluation, lifecycle planning,
+   and simulation are pure functions of explicit inputs. Randomness, clocks,
+   I/O, persistence, and provider calls live at edges.
+3. **Time is public scheduling input, never entropy.** No key, seed, nonce,
+   IV, salt, or secret is derived from time. Pure crates never read clocks.
+   See [ADR-0008](adr/0008-temporal-coordination-as-public-input.md).
+4. **Metadata and secrets are separate.** `ace-state` and all planning layers
+   handle non-secret metadata only. Secret material belongs behind a future
+   custody boundary and is referenced by opaque handles.
+5. **No custom cryptography.** ACE does not implement primitives, combiners,
+   KDFs, constant-time helpers, or random number generators. It may implement
+   reviewed orchestration and protocol logic that *uses* vetted provider
+   operations.
+6. **No invented guarantees.** Metadata, simulation, benchmarks, and
+   adversarial tests describe what they observed; they do not prove security or
+   quantum resistance.
+7. **Provider neutrality across algorithm classes.** The provider boundary
+   serves classical, post-quantum, hybrid, and symmetric algorithms equally.
+   PQC is a major capability, not a separate architecture.
+8. **Review before execution.** Protocol, provider, custody, and orchestration
+   execution code follow phase gates, ADRs, test vectors, and independent design
+   review.
 
 ## Non-goals
 
-- Implementing cryptographic primitives or inventing new ones.
-- Shipping a wire protocol in the initial foundation.
-- Providing a key custody solution or HSM integration.
-- Acting as a certified cryptographic module.
-- Replacing TLS, IKE, or application-level security protocols.
-- Offering a hosted control plane, paid API, or proprietary feature gate in the
-  core crates.
+- Implementing cryptographic primitives or inventing new constructions.
+- Claiming that using post-quantum algorithms or hybrid constructions makes a
+  system "quantum resistant" or secure.
+- Shipping a wire protocol, key operation, or secret-handling implementation in
+  the current foundation.
+- Becoming a certified cryptographic module or replacing existing standards
+  such as TLS, IKEv2, or CMS.
+- Providing a hosted control plane, paid API, telemetry, or proprietary feature
+  gate in the core crates.
+- Treating simulation, benchmarking, or adversarial testing as a substitute for
+  independent security review.
 
-## Crate boundaries
+## Current foundation (implemented)
 
-ACE is a Cargo workspace with seven crates:
+The workspace currently has seven crates. The dependency rules and original
+boundaries are recorded in
+[ADR-0001](adr/0001-workspace-and-crate-boundaries.md); their roles are
+broadened by
+[ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md) without
+changing current behavior.
 
-| Crate | Layer | Allowed dependencies | Responsibility |
+| Crate | Layer | Allowed dependencies | Current responsibility |
 | --- | --- | --- | --- |
 | `ace-core` | Domain | **none** | IDs, metadata, context, postures, validation errors |
-| `ace-pqc` | Provider boundary | `ace-core` | Provider catalog trait; future vetted-library adapters |
+| `ace-pqc` | Provider boundary | `ace-core` | Provider catalog trait for all algorithm classes; future vetted-library adapters |
 | `ace-state` | State | `ace-core` | Metadata-only key records, lifecycle rules, store contract |
-| `ace-engine` | Orchestration | `ace-core`, `ace-pqc`, `ace-state` | Policy evaluation and deterministic selection |
+| `ace-engine` | Orchestration | `ace-core`, `ace-pqc`, `ace-state` | Policy evaluation and deterministic one-step selection |
 | `ace-sdk` | Facade | `ace-core`, `ace-pqc`, `ace-state`, `ace-engine` | Re-exports and common prelude; no added logic |
-| `ace-sim` | Simulation | `ace-core`, `ace-pqc`, `ace-engine` | Deterministic scenario runner for policy experiments |
+| `ace-sim` | Simulation | `ace-core`, `ace-pqc`, `ace-engine` | Deterministic selection-scenario runner |
 | `ace-testkit` | Test support | `ace-core`, `ace-pqc` | Test provider and fixture helpers; not production code |
 
 ### Dependency rules
 
 1. **`ace-core` is the root and has no dependencies.** It does not depend on
    `std` I/O, networking, clocks, randomness, serialization, async runtimes, or
-   any commercial SDK. Today it uses only `std` formatting and string types.
+   any commercial SDK. It uses only `std` formatting and string types today.
 2. **Dependencies point inward toward `ace-core`.** No lower layer depends on
-   `ace-engine` or `ace-sdk`.
-3. **`ace-pqc` owns the provider boundary.** Any future call into a third-party
-   cryptographic library must live behind this boundary, not in `ace-core` or
-   `ace-engine`.
+   `ace-engine` or `ace-sdk`; future crates must preserve an acyclic graph.
+3. **The provider boundary owns all third-party cryptographic libraries.**
+   `ace-pqc` is the current boundary for classical, post-quantum, hybrid, and
+   symmetric provider metadata and future adapters. Despite the historical
+   name, it is not PQC-only; a rename/split to a provider-neutral boundary is a
+   Phase 1 decision ([ADR-0009](adr/0009-proposed-component-additions.md)).
 4. **`ace-state` owns metadata state only.** It must not become a secret store.
-5. **`ace-engine` orchestrates; it does not implement cryptography.** It
-   evaluates policy, filters and ranks declared metadata, and will coordinate
-   future ports through interfaces.
+5. **`ace-engine` plans and orchestrates; it does not implement cryptography.**
+   It evaluates policy, filters and ranks declared metadata, and is the proposed
+   home of deterministic orchestration planning.
 6. **`ace-sdk` adds no behavior.** It is a convenience and stability boundary.
-7. **`ace-sim` and `ace-testkit` are non-production aids.** Test fixtures and
-   simulation must never be reachable from production cryptography paths.
+7. **`ace-sim`, `ace-bench`, and `ace-testkit` are non-production aids.** They
+   must never be reachable from production cryptography paths.
 
-The workspace lints and CI enforce `unsafe_code = "forbid"` and check that
-`ace-core` has no normal dependencies. See
+Workspace lints enforce `unsafe_code = "forbid"`; CI verifies that `ace-core`
+has no normal dependencies. See
 [security-invariants.md](security-invariants.md).
-
-## Current foundation (implemented)
-
-The current codebase contains the following components.
 
 ### 1. Domain vocabulary (`ace-core`)
 
@@ -89,6 +137,7 @@ The current codebase contains the following components.
 - `AlgorithmDescriptor`: declared metadata — identifier, `AlgorithmFamily`,
   `AlgorithmClass`, optional `SecurityCategory` (NIST category 1–5 as declared
   by a provider), and `AlgorithmStatus`.
+- `AlgorithmClass`: `Classical`, `PostQuantum`, `Hybrid`.
 - `AlgorithmStatus`: `Candidate` (not selectable), `Active` (selectable),
   `Deprecated` (never newly selected).
 - `SecurityContext`: caller-supplied `DataClassification` and
@@ -97,7 +146,9 @@ The current codebase contains the following components.
   `PostQuantumRequired`, `HybridRequired`.
 
 `ace-core` does not verify that any descriptor is true. It defines vocabulary
-and local validation only.
+and local validation only. It currently contains no temporal, session,
+evolution, or orchestration-plan types; those are future additive vocabulary
+under proposed designs.
 
 ### 2. Provider boundary (`ace-pqc`)
 
@@ -107,9 +158,11 @@ and local validation only.
 - `descriptors() -> &[AlgorithmDescriptor]`
 - default `descriptor(&AlgorithmId) -> Option<&AlgorithmDescriptor>`
 
-No operation-level trait exists yet. This is intentional: defining key,
-ciphertext, signature, or error types before the protocol design and provider
-evaluation would freeze an API around an unvalidated model.
+No operation-level trait exists yet. Defining key, ciphertext, signature, or
+error types before protocol design and provider evaluation would freeze an API
+around an unvalidated model. The catalog is class-neutral: it can describe
+classical, post-quantum, hybrid, or symmetric algorithms, but tests only use
+fixtures.
 
 ### 3. Metadata state (`ace-state`)
 
@@ -123,7 +176,9 @@ evaluation would freeze an API around an unvalidated model.
 
 The crate has no field for secret keys, seeds, or shared secrets. It never reads
 a clock. Deleting a record removes metadata only and is not cryptographic
-erasure. See [ADR-0006](adr/0006-state-crate-is-metadata-only.md).
+erasure. Key versions, lineage, rotation planning, and session records are not
+implemented; see proposed `ace-lifecycle` and `ace-session`. See
+[ADR-0006](adr/0006-state-crate-is-metadata-only.md).
 
 ### 4. Policy selection (`ace-engine`)
 
@@ -157,6 +212,9 @@ Consequences:
 - The engine has no default policy. If the caller supplies a weak policy (for
   example `ClassicalOnly` for long-lived data), the engine will follow it. The
   policy is the caller's responsibility.
+- This is **one selection step**. It does not plan multi-step orchestration,
+  evaluate temporal windows, manage sessions, negotiate with peers, or execute
+  operations.
 
 ### 5. Public facade (`ace-sdk`)
 
@@ -198,38 +256,211 @@ Engine::select_algorithm
 No secret material, peer input, network response, clock, or randomness enters
 this path.
 
-## Target architecture (future, not implemented)
+## Target architecture (proposed, not implemented)
 
-The following layers are anticipated but have no accepted design yet. They are
-listed to show where future work is expected to fit, not to promise APIs.
+The broader scope adds capabilities that do not exist yet. The component map
+below is recorded as a target in
+[ADR-0009](adr/0009-proposed-component-additions.md). **Proposed crates are not
+in the workspace** and may only be added through their phase gates and design
+ADRs.
 
-| Layer | Intended role | Current status |
-| --- | --- | --- |
-| Richer policy inputs | Peer capabilities, deployment profile, regulatory constraints, explicit policy versioning | Not designed |
-| Protocol design | Negotiation, binding, hybrid combination, failure semantics, versioning | Deferred; see [protocol-design.md](protocol-design.md) |
-| Provider operation traits | KEM, signature, key agreement, AEAD, hash/KDF interfaces over vetted crates | Not defined |
-| Provider adapters | Wrappers around evaluated libraries, with known-answer tests and error mapping | Not implemented |
-| Key custody | Generation and storage of secret key material, ideally via OS keystore/HSM or caller-supplied callbacks | Not designed |
-| Durable state | Transactional metadata persistence, concurrency, backup, audit | Not designed |
-| Conformance harness | Standard test vectors, property tests, fuzzing, interoperability checks | Not implemented |
-| External review | Independent design and implementation audit | Not started |
+```mermaid
+flowchart TD
+    APP[Application / operator] --> SDK[ace-sdk<br/>facade]
 
-### Boundary expectations for future crypto code
+    SDK --> ENGINE[ace-engine<br/>policy, selection & orchestration planning]
+    SDK --> SESSION[ace-session - proposed<br/>session lifecycle & recovery]
+    SDK --> STATE[ace-state<br/>metadata-only records]
+    SDK --> PROTOCOL[ace-protocol - proposed<br/>reviewed protocols]
+    SDK --> CUSTODY[ace-custody - proposed<br/>opaque secret handles]
 
-Any future operation-level provider interface must at minimum address:
+    ENGINE --> CORE[ace-core<br/>domain vocabulary]
+    ENGINE --> TIME[ace-time - proposed<br/>temporal coordination]
+    ENGINE --> LIFECYCLE[ace-lifecycle - proposed<br/>key evolution planning]
+    ENGINE --> PROVIDER[ace-pqc / proposed provider-neutral boundary<br/>catalog & future adapters]
+    ENGINE --> STATE
+    ENGINE -. opaque handles .-> CUSTODY
+
+    SESSION --> CORE
+    SESSION --> TIME
+    SESSION --> LIFECYCLE
+    SESSION --> ENGINE
+    SESSION --> STATE
+
+    LIFECYCLE --> CORE
+    LIFECYCLE --> TIME
+    LIFECYCLE --> STATE
+
+    PROTOCOL --> CORE
+    PROTOCOL --> PROVIDER
+    PROTOCOL --> TIME
+
+    CUSTODY --> BACKEND[OS keystore / HSM / caller callback]
+
+    PROVIDER --> LIBS[Vetted libraries<br/>classical, symmetric, PQC, hybrid]
+
+    SIM[ace-sim<br/>deterministic simulation] -.-> ENGINE
+    SIM -.-> TIME
+    SIM -.-> LIFECYCLE
+    SIM -.-> SESSION
+    SIM -.-> STATE
+
+    BENCH[ace-bench - proposed<br/>real-implementation benchmarks] -.-> PROVIDER
+    BENCH -.-> ENGINE
+    BENCH -.-> SESSION
+
+    TESTKIT[ace-testkit<br/>fixtures] -.-> SIM
+    TESTKIT -.-> PROTOCOL
+```
+
+### Proposed crate additions
+
+| Component | Responsibility | Justification | Status |
+| --- | --- | --- | --- |
+| `ace-time` | Public time types and deterministic evaluation of windows, schedules, effective dates, cryptoperiods, deadlines, grace periods | Shared by engine, lifecycle, session, state workflows, and simulation; keeps clocks out of pure crates; enforces ADR-0008 | Proposed; design Phase 2 (PB-209), implementation Phase 4 (PB-406) |
+| `ace-lifecycle` | Key evolution and compromise planning: versions, lineage, purposes, rotation, retirement, revocation, successor selection, propagation plans | Keeps `ace-state` a storage/record boundary and gives evolution policy a pure planning home | Proposed; design Phase 2 (PB-210), implementation Phase 4 (PB-407) |
+| `ace-session` | Session lifecycle and compromise-recovery state machine and planning over metadata | Sessions span keys, time, operations, and recovery; stateless selection cannot express them | Proposed; design Phase 2 (PB-208), implementation Phase 5 (PB-506, PB-507) |
+| `ace-protocol` | Reviewed protocol message encodings, state machines, and transcript handling using provider operations | Protocol code has the highest review bar and must be isolated from policy, adapters, and state | Proposed; implementation Phase 3 (PB-305) only after the Phase 2 gate |
+| `ace-custody` | Opaque secret handles; generation, use, and destruction interfaces; OS keystore/HSM/caller integration | Categorically different from metadata; required before any key operation | Proposed; design PB-403, implementation Phase 4 |
+| `ace-bench` | Reproducible benchmarking of planning and real adapter/session implementations | Real timing/cost measurement is not deterministic simulation and must not be presented as security evidence | Proposed; Phase 6 (PB-607) |
+| Provider-neutral boundary | Rename `ace-pqc` to `ace-provider` or split neutral contracts from class-specific adapter crates | Historical name does not describe classical/symmetric/PQC scope; change deferred until provider evaluation | Decision Phase 1 (PB-102) |
+| Durable state backend crate(s) | Concrete backend(s) implementing `ace-state` | Keeps storage dependencies and backend choices out of `ace-state`/`ace-core` | Design/implementation Phase 4 (PB-409) |
+
+Exact APIs, dependencies, and even the existence of each proposed crate are
+subject to Phase 1–2 design review. If a proposed crate is not justified, the
+capability stays in a smaller component. If `ace-engine` becomes too broad, a
+later ADR may split orchestration planning into `ace-orchestrator`.
+
+### Capability architecture
+
+#### Adaptive cryptographic orchestration
+
+Orchestration is ACE's organizing capability. The intended flow is:
+
+```text
+intent + security context + policy + metadata state + explicit time
+        │
+        ▼
+policy evaluation (requirements and constraints)
+        │
+        ▼
+candidate orchestration plan(s) over catalog capabilities
+        │
+        ▼
+deterministic validation and selection of an explainable plan
+        │
+        ▼
+execution coordination through approved protocol, provider, and custody boundaries
+```
+
+A plan describes *which* kinds of operations, keys, sessions, and lifecycle
+actions are required and under which constraints; it contains no secret
+material and performs no cryptography. Execution must bind to the selected plan
+and descriptor, fail closed on mismatch, and never silently substitute an
+algorithm. Planning is deterministic for the same explicit inputs. Whether
+policy is expressed as Rust traits, a declarative format, or both is an open
+design question (PB-501).
+
+Orchestration does not imply automatic peer negotiation or autonomous trust.
+Negotiation, if ever supported, requires reviewed protocol design. Compromise
+signals come from callers or operators; ACE is not an intrusion-detection
+system.
+
+#### Classical and post-quantum cryptographic integration
+
+The provider boundary treats classical symmetric/asymmetric algorithms, KDFs,
+post-quantum algorithms, and hybrid constructions as first-class provider
+capabilities. Provider descriptors declare class, family, optional category,
+and status; these declarations are unverified metadata. All primitives and
+constructions come from evaluated libraries or reviewed combinations built from
+them. Hybrid designs require published analysis and independent review
+([protocol-design.md](protocol-design.md)).
+
+PQC is a major capability: it drives provider evaluation, postures, migration
+planning, and hybrid analysis. It does not define the whole architecture or
+justify claims of quantum resistance.
+
+#### Algorithm agility and security policy
+
+The implemented postures and deterministic selection order are the first
+policy primitive. Planned extensions include versioned policy inputs (deployment
+profile, regulatory constraints, retention, explicit temporal windows,
+lifecycle state), migration and deprecation planning, and policy authoring
+guidance. Policy remains caller-owned and explicit. No hidden default, remote
+policy fetch, telemetry, or automatic relaxation is planned. Policy validation
+should report misconfiguration rather than silently changing a posture.
+
+#### Cryptographic state and key evolution
+
+`ace-state` remains the metadata record and storage contract. Proposed
+`ace-lifecycle` would own pure planning over those records and explicit time,
+covering key versions/generations, purposes, lineage, rotation, retirement,
+revocation, compromise propagation, successor selection, and re-protection
+planning. Secret material never enters either crate. Coordination between
+metadata updates and custody actions needs defined ordering, idempotency, and
+reconciliation semantics (PB-408) rather than an assumed atomic transaction.
+No erasure guarantee follows from deleting metadata or marking a key
+`Destroyed`.
+
+#### Temporal coordination
+
+Temporal coordination is shared infrastructure. Proposed `ace-time` evaluates
+explicit, caller-supplied or injected time values against validity windows,
+cryptoperiods, effective dates, rotation/rekey schedules, session lifetimes,
+and deadlines. It never reads a system clock itself, never uses time as
+entropy, and produces deterministic outcomes for the same inputs. Skew,
+rollback, missing time, and inconsistent time across nodes are documented
+assumptions and policy inputs (T-15, T-16), not hidden guarantees. Integration
+boundaries that read an operating-system clock are outside the pure crates.
+
+#### Session lifecycle and compromise recovery
+
+Sessions are stateful, time-aware coordination contexts. A future
+`ace-session` component is expected to model non-secret session metadata and a
+state machine covering establishment, active use, rekey due, expiry, close,
+failure, suspected or confirmed compromise, containment, recovery, and
+re-establishment. The exact states and transitions are design work (PB-208),
+not fixed here. Recovery uses caller/operator-supplied compromise signals,
+metadata transitions, revocation, successor activation, and re-establishment
+plans; partial failure and stale keys or sessions must be handled explicitly.
+ACE cannot detect compromise by itself and does not promise recovery.
+
+#### Simulation, benchmarking, and adversarial evaluation
+
+These are three different activities with different evidence:
+
+| Activity | Home | What it can show | What it cannot show |
+| --- | --- | --- | --- |
+| Deterministic simulation | `ace-sim` (existing, expanded) | Policy, temporal, lifecycle, session, and recovery planning behavior on explicit scenarios; reproducibility and edge cases | Security of any provider, protocol, or real deployment |
+| Benchmarking | `ace-bench` (proposed) | Runtime, latency, memory, or cost of real implementations under recorded conditions | Side-channel resistance, security, or correctness by itself |
+| Adversarial evaluation | `ace-sim` scenarios, `ace-testkit` fixtures, fuzz/property tests, independent review | Whether specified misuse, downgrade, replay, temporal, compromise, or recovery cases are handled as designed | A security proof or absence of unknown flaws |
+
+Simulation stays deterministic, offline, clock-free, and crypto-free.
+Benchmarking may use real providers and host timing but reports only measured
+performance under stated conditions. Adversarial evaluation spans the
+workspace and external review. None of these replaces the audit and review
+gates.
+
+### Boundary expectations for future crypto and orchestration code
+
+Any future operation-level provider interface or execution path must at minimum
+address:
 
 - **Secret handling:** ownership, zeroization, and non-cloneable types for
-  secret material.
+  secret material; opaque handles at orchestration layers.
 - **Error semantics:** explicit failure without leaking secret-dependent detail
   or silently falling back to another algorithm.
-- **Policy enforcement:** operations bind to the selected descriptor and do not
-  silently substitute algorithms.
-- **Input validation:** ciphertext, public key, and signature lengths and
-  encodings validated at the adapter boundary when required by the standard.
-- **Randomness:** sourced only from an approved operating-system or library
-  facility, never from ACE code.
-- **Testing:** known-answer tests from the relevant standard, negative tests,
-  and fuzzing of parsing surfaces.
+- **Policy and plan binding:** operations bind to the selected descriptor, key
+  record, and orchestration plan; no silent substitution or downgrade.
+- **Input validation:** ciphertext, public key, signature, identifier, and
+  encoding lengths validated at the adapter or protocol boundary when required
+  by the standard.
+- **Randomness:** sourced only from an approved operating-system or provider
+  facility through a reviewed adapter, never from ACE code and never from time.
+- **Temporal handling:** explicit time inputs, documented skew/rollback
+  assumptions, no time-derived secrets.
+- **Testing:** standard known-answer tests, negative tests, property tests, and
+  fuzzing of parsing surfaces.
 
 These are requirements to design against, not claims about existing code.
 
@@ -243,9 +474,10 @@ external systems:
 - The in-memory store mutates only caller-owned memory.
 - Tests rely on fixed values and do not depend on timing.
 
-Future adapters will inevitably need randomness for key generation and
-encapsulation. Those operations must stay outside the pure policy/selection
-path so that selection remains testable and reproducible.
+Future pure planning crates (`ace-time`, `ace-lifecycle`, `ace-session`) and
+expanded simulation must preserve this property. Provider adapters and custody
+will need randomness and external calls; those operations must stay outside the
+pure planning path so that planning, policy, and simulation remain reproducible.
 
 ## API and versioning posture
 
@@ -262,15 +494,25 @@ path so that selection remains testable and reproducible.
 
 1. What is the first concrete protocol scope: key establishment only, signature
    workflows, or an envelope format? Each has different review needs.
-2. Should policy be pure Rust traits, a declarative data format, or both? If a
-   data format is added, how is it versioned and validated without coupling to
-   a network service?
-3. How should peer capabilities be represented without making downgrade
+2. Should provider naming become `ace-provider`, or should neutral contracts and
+   PQC/classical adapters split into separate crates?
+3. Should policy be Rust traits, a versioned declarative format, or both, and
+   how should plans be explained and validated without a network service?
+4. How should peer capabilities be represented without making downgrade
    handling implicit?
-4. What is the boundary between `ace-state` metadata and future key custody?
-5. Which provider ecosystem(s) meet the evaluation bar for the first adapter?
-6. How will known-answer vectors and interoperability tests be sourced and
-   versioned?
+5. How should orchestration plans represent ordering, failure policy, and
+   recovery without embedding cryptographic constructions?
+6. What are the trust assumptions for time (skew, rollback, cross-node
+   disagreement), and which decisions must fail closed versus allow a grace
+   period?
+7. Where do session records live, who owns transitions, and how are they
+   reconciled with custody and orchestration state?
+8. What is the boundary between `ace-state` metadata, proposed `ace-lifecycle`
+   planning, and proposed `ace-custody` handles?
+9. Which provider ecosystem(s) meet the evaluation bar for the first classical
+   and PQC adapters, and how will evidence and vectors be sourced and versioned?
+10. How should benchmarking and adversarial evaluation results be recorded so
+    they inform decisions without being mistaken for security assurance?
 
 Answers require ADRs and review. Until then, the workspace stays at the
-foundation layer.
+metadata and selection foundation described above.

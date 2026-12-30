@@ -1,7 +1,11 @@
 # Security Invariants
 
-- **Status:** initial set for the pre-alpha engineering foundation
+- **Status:** initial set for the pre-alpha engineering foundation and broader
+  adaptive-orchestration scope
 - **Last reviewed:** 2026-12-30
+- **Related:** [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md),
+  [ADR-0008](adr/0008-temporal-coordination-as-public-input.md),
+  [ADR-0009](adr/0009-proposed-component-additions.md)
 
 ## What an invariant means here
 
@@ -17,8 +21,8 @@ None of these invariants is a security proof or an audit result.
 | --- | --- | --- | --- | --- |
 | INV-001 | No `unsafe` code in workspace crates. | Memory-safety defects in a cryptographic path can be catastrophic. | `unsafe_code = "forbid"` in workspace lints; compiled in every CI job. | **Enforced** |
 | INV-002 | `ace-core` has no normal third-party dependencies and performs no I/O, networking, clock, or RNG access. | Keeps the domain model pure, auditable, and independent of commercial or platform SDKs. | Empty `[dependencies]` in `crates/ace-core/Cargo.toml`; CI fails unless `cargo tree --package ace-core --edges normal` has exactly one line. No third-party crates exist anywhere today. | **Enforced for dependencies; review for I/O** |
-| INV-003 | The initial foundation implements no cryptographic primitives, key operations, or protocols. | Prevents accidental or premature security claims and protocol risk. | Scope review for `0.1.0`; dependency tree contains only workspace crates. | **Process (verified for this baseline)** |
-| INV-004 | All future cryptographic primitives and operations are delegated to maintained, established libraries behind reviewed `ace-pqc` adapters. No custom primitives, combiners, RNGs, or constant-time primitives in ACE code. | Custom cryptography is a known source of catastrophic flaws. | [ADR-0003](adr/0003-no-custom-cryptography.md), `CONTRIBUTING.md`, code review, dependency policy. Not machine-checkable in general. | **Process** |
+| INV-003 | The initial foundation implements no cryptographic primitives, key operations, protocols, or orchestration execution. | Prevents accidental or premature security claims and protocol risk. | Scope review for `0.1.0`; dependency tree contains only workspace crates. | **Process (verified for this baseline)** |
+| INV-004 | All future classical and post-quantum cryptographic primitives and operations are delegated to maintained, established libraries behind reviewed provider adapters (currently `ace-pqc`, or a provider-neutral successor accepted by ADR). No custom primitives, combiners, KDFs, RNGs, or constant-time helpers in ACE code. | Custom cryptography is a known source of catastrophic flaws. | [ADR-0003](adr/0003-no-custom-cryptography.md), [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md), `CONTRIBUTING.md`, code review, dependency policy. Not machine-checkable in general. | **Process** |
 | INV-005 | Only `Active` descriptors can be selected. `Candidate` and `Deprecated` entries are never selected. | Prevents unreviewed or retired algorithms from being chosen. | `Engine::select_algorithm` filter; integration test `only_active_matching_family_entries_are_selectable`. | **Enforced by tests** |
 | INV-006 | Selection respects the posture produced by the policy and never falls back outside its allowed classes. | Downgrade within the selection API must require an explicit policy result, not an implicit fallback. | `PolicyPosture::allows` filter in the engine; tests for all four postures and failure when no class matches. | **Enforced by tests** |
 | INV-007 | Selection is deterministic for the same catalog contents, family, context, and policy, and is independent of catalog order. | Predictable policy evaluation and reproducible tests. | Documented ranking (class, category, identifier) in `Engine`; tests `selection_is_deterministic_and_independent_of_catalog_order` and `preferred_posture_ranks_class_then_category_then_identifier`. | **Enforced by tests** |
@@ -27,7 +31,11 @@ None of these invariants is a security proof or an audit result.
 | INV-010 | The workspace has no dependency on a paid API, hosted control plane, telemetry endpoint, or network service. | Keeps the project open, self-contained, and usable offline. | Zero third-party dependencies; no networking code; CI core dependency check; [ADR-0002](adr/0002-core-independence-from-commercial-platform.md). Future optional integrations must be separate and off by default. | **Enforced for current tree; review for future changes** |
 | INV-011 | Formatting, Clippy, tests, and rustdoc must pass with warnings denied; public items are documented. | Keeps the foundation maintainable and catches low-level defects early. | CI jobs: `cargo fmt --check`, `cargo clippy ... -D warnings`, tests on Linux/macOS/Windows, `RUSTDOCFLAGS="-D warnings" cargo doc`, MSRV check; `missing_docs = "warn"` in workspace lints. | **Enforced in CI** |
 | INV-012 | Dependency changes must satisfy `deny.toml` and require explicit review. | Limits supply-chain risk and license surprises. | `cargo-deny` job; Dependabot; committed `Cargo.lock`; contribution checklist. | **Partially enforced** (Actions are tag-pinned, not SHA-pinned; `cargo-deny` does not inspect non-Rust files) |
-| INV-013 | Documentation and identifiers do not claim production readiness, audit, certification, or unverified security guarantees. | Misleading claims can cause unsafe deployment. | Status notices across README, crate docs, and ADRs; review. No automated check for wording. | **Process** |
+| INV-013 | Documentation and identifiers do not claim production readiness, audit, certification, quantum resistance, or unverified security guarantees. | Misleading claims can cause unsafe deployment. | Status notices across README, crate docs, and ADRs; review. No automated check for wording. | **Process** |
+| INV-014 | Time is public scheduling input, never secret entropy. No key, seed, nonce, IV, salt, or secret may be derived from or mixed with a timestamp, clock reading, duration, or schedule; pure crates never read clocks. | Predictable/reused secrets and non-deterministic planning. | [ADR-0008](adr/0008-temporal-coordination-as-public-input.md); no clock or RNG access exists in current pure crates; future temporal design (PB-209) and tests must enforce it. | **Rule adopted; enforced for current code; future engine/test enforcement needed** |
+| INV-015 | Secret material never appears in metadata records, orchestration plans, session metadata, simulation inputs/reports, benchmark reports, or evaluation evidence; only opaque custody handles may cross into planning layers. | Limits blast radius of state, planning, and evaluation leaks. | `KeyRecord` is metadata-only (INV-008); [ADR-0006](adr/0006-state-crate-is-metadata-only.md), [ADR-0009](adr/0009-proposed-component-additions.md); future type/review enforcement. | **Design + review; no secrets handled yet** |
+| INV-016 | Classical and post-quantum algorithms are integrated through one provider boundary; hybrid or multi-algorithm constructions use only published, reviewed designs and vetted providers. No blanket quantum-resistance claim is permitted. | Avoids ad hoc combiners and misrepresented assurance. | [ADR-0003](adr/0003-no-custom-cryptography.md), [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md), review, Phase 2/3 gates. | **Process** |
+| INV-017 | Simulation, benchmark, and adversarial evaluation results are labeled with what they measure and are never presented as security proof or audit evidence. | Prevents evidence from being misread as assurance. | Documentation rules, Phase 6 evidence register (PB-609), review. | **Process** |
 
 ## How to verify locally
 
@@ -45,7 +53,9 @@ cargo tree --package ace-core --edges normal --prefix none
 rg -n 'unsafe' crates --glob '*.rs' || true
 ```
 
-`cargo-deny` (INV-012) is run in CI from `deny.toml`.
+`cargo-deny check` (INV-012) is run in CI from `deny.toml`; the `[graph]`
+section in that file enables all features, so no `--all-features` flag is
+needed on the command line.
 
 ## Known gaps and limits
 
@@ -61,10 +71,17 @@ rg -n 'unsafe' crates --glob '*.rs' || true
 - **Policy correctness is out of scope.** The engine enforces posture
   constraints, not whether the caller's posture is appropriate for the data.
 - **Provider metadata is unverified.** Descriptors are declarations by an
-  adapter.
+  adapter, including declared NIST categories.
 - **No runtime secrets exist yet.** Secret-handling invariants (zeroization,
   ownership, non-cloneable types) must be added before any key operation is
   implemented.
+- **Temporal, lifecycle, session, and recovery rules do not exist yet.**
+  INV-014 to INV-017 are scope rules with no implementation to enforce them
+  beyond the absence of clocks, RNGs, secrets, and operations today.
+- **Orchestration and protocol binding are not implemented.** Plan binding and
+  fail-closed behavior (PB-207, PB-307, PB-309) are future requirements.
+- **Evaluation evidence is not yet tracked.** The evidence register (PB-609) is
+  planned for Phase 6.
 
 ## Changing these invariants
 

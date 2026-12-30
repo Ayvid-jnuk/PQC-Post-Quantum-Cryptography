@@ -14,6 +14,9 @@ just outcomes.
 | [0004](0004-defer-protocol-implementation.md) | Defer protocol implementation | Accepted | 2026-12-30 |
 | [0005](0005-deterministic-posture-based-selection.md) | Deterministic posture-based selection | Accepted | 2026-12-30 |
 | [0006](0006-state-crate-is-metadata-only.md) | State crate is metadata-only | Accepted | 2026-12-30 |
+| [0007](0007-adaptive-cryptographic-orchestration-scope.md) | ACE scope is adaptive cryptographic orchestration | Accepted | 2026-12-30 |
+| [0008](0008-temporal-coordination-as-public-input.md) | Temporal coordination is public scheduling input | Accepted | 2026-12-30 |
+| [0009](0009-proposed-component-additions.md) | Proposed component additions for the broader ACE scope | Accepted | 2026-12-30 |
 
 ## Format
 

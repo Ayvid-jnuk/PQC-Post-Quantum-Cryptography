@@ -2,14 +2,24 @@
 
 ## Project status and guarantees
 
-ACE — Adaptive Cryptographic Engine is a **pre-alpha engineering foundation**.
-It currently contains metadata types, deterministic algorithm selection, a
-metadata-only key state model, test fixtures, and simulation. It does **not**
-implement cryptographic primitives or encryption protocols, has not been
-independently audited, and must **not** be used to protect real data.
+ACE — Adaptive Cryptographic Engine is a **pre-alpha engineering foundation**
+for adaptive cryptographic orchestration across classical and post-quantum
+cryptography. Its long-term scope also covers cryptographic state and key
+evolution, temporal coordination, algorithm agility and security policy,
+session lifecycle and compromise recovery, and simulation, benchmarking, and
+adversarial evaluation. PQC is a major capability within that scope, not the
+whole project.
 
-No security guarantee, certification, production support, or response-time
-commitment is offered. See [docs/threat-model.md](docs/threat-model.md) and
+The current code contains metadata types, deterministic algorithm selection, a
+metadata-only key state model, test fixtures, and deterministic selection
+simulation. It does **not** implement cryptographic primitives, key operations,
+orchestration execution, temporal evaluation, sessions, or encryption
+protocols, has not been independently audited, and must **not** be used to
+protect real data.
+
+No security guarantee, quantum-resistance claim, certification, production
+support, or response-time commitment is offered. See
+[docs/threat-model.md](docs/threat-model.md) and
 [docs/security-invariants.md](docs/security-invariants.md) for the current
 scope and known gaps.
 
@@ -33,13 +43,26 @@ security boundaries, including:
   selection, or catalog-order dependence contrary to the documented contract.
 - **State flaws:** bypassing key lifecycle transitions, mutating immutable
   record metadata, or any path that causes secret key material to enter
-  `ace-state` types.
+  `ace-state` types, orchestration plans, session metadata, or evaluation
+  reports.
+- **Temporal rule flaws (once implemented):** deriving keys, seeds, nonces, or
+  other secrets from time; treating public time as entropy or freshness proof;
+  hidden clock reads in pure layers; or temporal behavior that bypasses the
+  documented skew/rollback assumptions.
+- **Orchestration, session, and recovery flaws (once implemented):** plan
+  tampering or substitution, skipped steps, stale or expired session
+  acceptance, incomplete compromise propagation, premature recovery, or
+  failure to fail closed on descriptor/key/status mismatch.
+- **Evaluation flaws:** simulation, benchmark, or adversarial results presented
+  as security proof; benchmarks or reports leaking secrets; or documented
+  claims that exceed recorded evidence.
 - **Memory safety or soundness:** any `unsafe` code in workspace crates
   (`unsafe` is forbidden), or dependencies with known soundness issues.
 - **Supply chain:** malicious or compromised dependencies, CI workflow
   injection, credential exposure, or release integrity problems.
-- **Misleading security documentation:** claims of audit, certification, or
-  security guarantees that the code does not support.
+- **Misleading security documentation:** claims of audit, certification,
+  quantum resistance, or security guarantees that the code or evidence does
+  not support.
 - **Future cryptographic or protocol code:** implementation flaws, protocol
   downgrade, nonce misuse, key reuse, or side-channel issues once such code
   exists.
@@ -102,3 +125,5 @@ destruction, service disruption, and testing of systems without permission.
 - [Architecture](docs/architecture.md)
 - [ADR-0003: No custom cryptography](docs/adr/0003-no-custom-cryptography.md)
 - [ADR-0004: Defer protocol implementation](docs/adr/0004-defer-protocol-implementation.md)
+- [ADR-0007: Adaptive cryptographic orchestration scope](docs/adr/0007-adaptive-cryptographic-orchestration-scope.md)
+- [ADR-0008: Temporal coordination as public input](docs/adr/0008-temporal-coordination-as-public-input.md)

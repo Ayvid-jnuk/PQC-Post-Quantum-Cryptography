@@ -1,20 +1,39 @@
 # ace-core
 
-Dependency-free domain vocabulary for ACE: algorithm identifiers and metadata,
-security context, policy postures, and validation errors.
+Dependency-free domain vocabulary for the Adaptive Cryptographic Engine (ACE):
+algorithm identifiers and metadata, security context, policy postures, and
+validation errors.
 
-## Responsibilities
+ACE's scope is adaptive cryptographic orchestration across classical and
+post-quantum cryptography, including state and key evolution, temporal
+coordination, algorithm agility and security policy, session lifecycle and
+compromise recovery, and evaluation. `ace-core` is the stable vocabulary layer
+for those capabilities. Post-quantum algorithms are represented symmetrically
+with classical ones, not as the crate's organizing purpose.
+
+## Responsibilities today
 
 - Canonical `AlgorithmId` values.
 - Metadata types such as `AlgorithmDescriptor`, `AlgorithmFamily`,
-  `AlgorithmClass`, `SecurityCategory`, and `AlgorithmStatus`.
+  `AlgorithmClass` (classical, post-quantum, or hybrid), `SecurityCategory`,
+  and `AlgorithmStatus`.
 - Caller-supplied `SecurityContext` values.
 - `PolicyPosture` and its permitted algorithm classes.
+
+## Planned evolution
+
+Additive vocabulary for temporal inputs, orchestration intent/plans, key
+evolution, sessions, and richer policy is proposed in
+[ADR-0009](../../docs/adr/0009-proposed-component-additions.md). None of it
+exists yet.
 
 ## Non-responsibilities
 
 - No cryptographic operations, protocol logic, I/O, randomness, clocks, or
   third-party dependencies.
+- No temporal evaluation (proposed `ace-time`), lifecycle planning (proposed
+  `ace-lifecycle`), or session logic (proposed `ace-session`).
+- No secret material; `ace-core` is metadata and policy vocabulary only.
 - No verification that declared algorithm metadata is accurate.
 
 ## Status

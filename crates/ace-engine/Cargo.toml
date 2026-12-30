@@ -1,6 +1,6 @@
 [package]
 name = "ace-engine"
-description = "Deterministic policy evaluation and orchestration boundary for the Adaptive Cryptographic Engine (ACE)."
+description = "Policy evaluation, deterministic selection, and orchestration planning boundary for the Adaptive Cryptographic Engine (ACE)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

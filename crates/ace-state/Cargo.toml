@@ -1,6 +1,6 @@
 [package]
 name = "ace-state"
-description = "Metadata-only key lifecycle state for the Adaptive Cryptographic Engine (ACE)."
+description = "Metadata-only cryptographic key lifecycle state and store contract for the Adaptive Cryptographic Engine (ACE)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
