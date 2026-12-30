@@ -1,0 +1,23 @@
+[package]
+name = "ace-sdk"
+description = "Public facade for the Adaptive Cryptographic Engine (ACE)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lib]
+
+[lints]
+workspace = true
+
+[dependencies]
+ace-core.workspace = true
+ace-engine.workspace = true
+ace-pqc.workspace = true
+ace-state.workspace = true
+
+[dev-dependencies]
+ace-testkit.workspace = true

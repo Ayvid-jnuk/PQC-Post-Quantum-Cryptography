@@ -1,0 +1,40 @@
+# Architecture Decision Records
+
+Architecture Decision Records (ADRs) capture decisions that shape the
+codebase and are expensive to reverse. They record context and trade-offs, not
+just outcomes.
+
+## Index
+
+| ADR | Title | Status | Date |
+| --- | --- | --- | --- |
+| [0001](0001-workspace-and-crate-boundaries.md) | Workspace and crate boundaries | Accepted | 2026-12-30 |
+| [0002](0002-core-independence-from-commercial-platform.md) | Core independence from commercial platform and paid APIs | Accepted | 2026-12-30 |
+| [0003](0003-no-custom-cryptography.md) | No custom cryptography; vetted providers only | Accepted | 2026-12-30 |
+| [0004](0004-defer-protocol-implementation.md) | Defer protocol implementation | Accepted | 2026-12-30 |
+| [0005](0005-deterministic-posture-based-selection.md) | Deterministic posture-based selection | Accepted | 2026-12-30 |
+| [0006](0006-state-crate-is-metadata-only.md) | State crate is metadata-only | Accepted | 2026-12-30 |
+
+## Format
+
+Each ADR uses:
+
+- **Title and number** (`ADR-NNNN`)
+- **Status:** Proposed, Accepted, Superseded, or Deprecated
+- **Date** and **Deciders**
+- **Context:** forces at play
+- **Decision:** what was chosen
+- **Consequences:** positive, negative, and follow-up effects
+- **Alternatives considered:** options rejected and why
+
+## Adding or changing an ADR
+
+1. Copy the style of an existing record and use the next free number.
+2. Open a change for review before relying on a Proposed ADR.
+3. Once accepted, do not rewrite history: create a new ADR that supersedes the
+   old one and update its status.
+4. Update this index, and update linked docs such as the threat model,
+   invariants, architecture, roadmap, and backlog.
+
+ADRs are pre-alpha project records. They do not represent an audit or external
+endorsement.

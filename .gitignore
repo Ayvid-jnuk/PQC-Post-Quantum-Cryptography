@@ -1,0 +1,20 @@
+# Rust build output
+target/
+**/*.rs.bk
+**/*.profraw
+**/*.profdata
+/coverage/
+
+# Local tooling and isolated toolchain experiments (not part of the project)
+/.cargo-local/
+/.tools/
+
+# Editors and operating systems
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~
+
+# Local environment files
+.env

@@ -1,0 +1,22 @@
+[package]
+name = "ace-engine"
+description = "Deterministic policy evaluation and orchestration boundary for the Adaptive Cryptographic Engine (ACE)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lib]
+
+[lints]
+workspace = true
+
+[dependencies]
+ace-core.workspace = true
+ace-pqc.workspace = true
+ace-state.workspace = true
+
+[dev-dependencies]
+ace-testkit.workspace = true

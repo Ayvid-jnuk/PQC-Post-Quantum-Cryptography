@@ -1,0 +1,23 @@
+[package]
+name = "ace-sim"
+description = "Deterministic, in-memory policy scenario simulation for the Adaptive Cryptographic Engine (ACE)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lib]
+
+[lints]
+workspace = true
+
+[dependencies]
+ace-core.workspace = true
+ace-engine.workspace = true
+ace-pqc.workspace = true
+
+[dev-dependencies]
+ace-state.workspace = true
+ace-testkit.workspace = true

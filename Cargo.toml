@@ -1,0 +1,43 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/ace-core",
+    "crates/ace-pqc",
+    "crates/ace-state",
+    "crates/ace-engine",
+    "crates/ace-sdk",
+    "crates/ace-sim",
+    "crates/ace-testkit",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+authors = ["The ACE Contributors"]
+publish = false
+
+[workspace.dependencies]
+ace-core = { version = "0.1.0", path = "crates/ace-core" }
+ace-pqc = { version = "0.1.0", path = "crates/ace-pqc" }
+ace-state = { version = "0.1.0", path = "crates/ace-state" }
+ace-engine = { version = "0.1.0", path = "crates/ace-engine" }
+ace-sdk = { version = "0.1.0", path = "crates/ace-sdk" }
+ace-sim = { version = "0.1.0", path = "crates/ace-sim" }
+ace-testkit = { version = "0.1.0", path = "crates/ace-testkit" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+unused_qualifications = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"

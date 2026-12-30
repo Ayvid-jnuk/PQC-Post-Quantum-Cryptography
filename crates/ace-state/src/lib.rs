@@ -1,0 +1,32 @@
+//! # ACE State
+//!
+//! Metadata-only key lifecycle state for ACE.
+//!
+//! This crate defines [`KeyId`], [`KeyRecord`], [`KeyStatus`], the [`StateStore`]
+//! trait, and a deterministic in-memory reference store.
+//!
+//! ## Security boundary
+//!
+//! `ace-state` is intentionally limited to non-secret metadata: identifiers,
+//! algorithm labels, lifecycle status, and caller-supplied timestamps. It does
+//! **not** define, accept, persist, or destroy secret keys or key material.
+//! Deleting a record removes metadata only and must never be described as
+//! cryptographic erasure.
+//!
+//! Secret handling and key custody require a separate design and are tracked in
+//! the product backlog. See `docs/security-invariants.md` and
+//! `docs/adr/0006-state-crate-is-metadata-only.md`.
+//!
+//! ## Status
+//!
+//! Pre-alpha engineering foundation. The in-memory store is a reference
+//! implementation for tests and local prototypes, not a durable or secure
+//! database.
+
+mod error;
+mod key;
+mod store;
+
+pub use error::StateError;
+pub use key::{KeyId, KeyRecord, KeyStatus};
+pub use store::{MemoryStateStore, StateStore};
