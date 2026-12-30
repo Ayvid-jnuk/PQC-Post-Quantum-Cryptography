@@ -16,7 +16,7 @@
 //! a source of entropy. It is not a security evaluation, a formal analysis, a
 //! benchmark, or evidence that a policy or workflow is safe.
 //!
-//! Two simulation surfaces are available:
+//! Three simulation surfaces are available:
 //!
 //! - Static selection scenarios ([`Scenario`], [`run_scenarios`],
 //!   [`run_with_engine`]).
@@ -24,6 +24,10 @@
 //!   [`run_temporal_scenario`]) that progress through explicit epochs with
 //!   changing contexts, policy identifiers, and algorithm catalogs, and
 //!   produce structured, reproducible traces.
+//! - Orchestration pipeline scenarios ([`OrchestrationScenario`],
+//!   [`OrchestrationStep`], [`run_orchestration_scenario`]) that evaluate
+//!   caller-facing requests against explicit provider descriptors and trace
+//!   plans or explicit rejection reasons.
 //!
 //! Temporal scenarios validate each explicit time observation through
 //! `pqc-time` before policy evaluation and selection. Missing timestamps, clock
@@ -39,8 +43,13 @@ use pqc_core::{AlgorithmFamily, SecurityContext};
 use pqc_engine::{Engine, EngineError, Policy, Selection};
 use pqc_pqc::Provider;
 
+mod orchestration;
 mod temporal;
 
+pub use orchestration::{
+    OrchestrationScenario, OrchestrationSimulationReport, OrchestrationStep,
+    OrchestrationStepOutcome, OrchestrationTraceEntry, run_orchestration_scenario,
+};
 pub use temporal::{
     EpochTransition, TemporalScenario, TemporalSimulationReport, TemporalStep, TemporalStepOutcome,
     TemporalTraceEntry, run_temporal_scenario,

@@ -5,9 +5,11 @@ classical and post-quantum cryptography.**
 
 > **Project status: pre-alpha engineering foundation.**
 > This repository establishes crate boundaries, domain types, deterministic
-> algorithm selection, deterministic temporal coordination (`pqc-time`), a
-> metadata-only key state model, temporal and static simulation traces, tests,
-> CI, and design documentation. It does **not** implement cryptographic
+> algorithm selection, a deterministic single-request orchestration pipeline
+> with explicit plans and rejection reasons, deterministic temporal
+> coordination (`pqc-time`), a metadata-only key state model, temporal,
+> orchestration, and static simulation traces, tests, CI, and design
+> documentation. It does **not** implement cryptographic
 > primitives, key operations, or encryption protocols, has not been
 > independently audited, and **must not be used to protect real data**. Nothing
 > here is a claim of cryptographic security, quantum resistance, or production
@@ -40,13 +42,16 @@ remains independent of any paid API, commercial control plane, or hosted
 platform.
 
 Today, the first engineering layer exists: **metadata, policy evaluation,
-deterministic selection, deterministic temporal coordination and validation,
+deterministic selection, a deterministic orchestration pipeline over explicit
+provider descriptors, deterministic temporal coordination and validation,
 metadata-only key state, and a deterministic scenario runner with structured
 traces**. Sprint 1 adds an executable temporal adaptive orchestration
-demonstration in which explicit epochs and time observations drive different
-algorithm selections and fail-closed outcomes. No encryption, decryption, key
-generation, signing, key exchange, or wire protocol is implemented. The
-broader capabilities are designed in the roadmap and backlog, not built.
+demonstration and a cryptographic orchestration pipeline demonstration in which
+caller requests, provider availability, algorithm status, and policy eligibility
+produce explainable plans or explicit rejection reasons. No encryption,
+decryption, key generation, signing, key exchange, or wire protocol is
+implemented. The broader capabilities are designed in the roadmap and backlog,
+not built.
 
 ## What exists today
 
@@ -54,10 +59,10 @@ broader capabilities are designed in the roadmap and backlog, not built.
 | --- | --- |
 | Validated algorithm identifiers and declared metadata types for classical, post-quantum, and hybrid classes | Cryptographic primitives or protocol implementations |
 | Provider catalog boundary (`pqc-pqc`) for future vetted classical and post-quantum adapters | Provider adapters, operation contracts, or cryptographic dependencies |
-| `Policy` trait and deterministic posture-based selection | Multi-step orchestration planning, peer negotiation, hybrid combiners, wire format |
+| `Policy` trait and deterministic posture-based selection; `Orchestrator` plans with explicit provider discovery and rejection reasons | Multi-step orchestration planning, peer negotiation, hybrid combiners, wire format |
 | Metadata-only key records, lifecycle statuses, and an in-memory reference store | Key versions/lineage, rotation automation, durable storage, key custody, secret storage |
 | Deterministic clock-free `pqc-time` windows, epochs, schedules, grace periods, and fail-closed missing-time/drift/rollback validation | Lifecycle cryptoperiods, session/key deadline consumers, authenticated time, cross-node time agreement |
-| Deterministic simulation harness for static and temporal scenarios with structured traces | Lifecycle, session, recovery, and expanded adversarial scenario suites |
+| Deterministic simulation harness for static, temporal, and orchestration-pipeline scenarios with structured traces | Lifecycle, session, recovery, and expanded adversarial scenario suites |
 | Test fixtures, formatting, linting, docs, CI, and supply-chain policy | Benchmarking harness, independent audit, certification, production readiness |
 
 Algorithm names such as `ml-kem-768`, `x25519`, or `aes-256-gcm` appear only as
@@ -70,13 +75,13 @@ claim of quantum resistance.
 
 | Capability | Implemented today | Planned direction |
 | --- | --- | --- |
-| Adaptive orchestration | Single-family policy selection (`pqc-engine`) | Orchestration plans spanning policy, context, time, state, lifecycle, and session intent; execution coordination over approved protocols and custody |
+| Adaptive orchestration | Single-family policy selection; deterministic single-request orchestration pipeline producing metadata-only `ExecutionPlan`s or explicit rejection reasons (`pqc-engine`) | Multi-step orchestration plans spanning policy, context, time, state, lifecycle, and session intent; execution coordination over approved protocols and custody |
 | State and key evolution | `KeyRecord`, `KeyStatus`, state machine, `StateStore`, in-memory reference store | Versions/lineage, rotation/retirement/revocation/compromise workflows, durable backends, separate custody boundary |
 | Temporal coordination | `pqc-time` windows, epochs, schedules, grace periods, and fail-closed clock validation; `TemporalPolicy` / `select_algorithm_at` in `pqc-engine`; temporal simulation traces in `pqc-sim` (ADR-0008, ADR-0010) | Lifecycle cryptoperiods, session/key deadlines, authenticated time, cross-node assumptions |
 | Classical and post-quantum integration | Catalog metadata accepts `Classical`, `PostQuantum`, and `Hybrid` classes | Evaluated provider adapters for classical symmetric/asymmetric, KDF, and PQC operations; approved hybrid constructions |
-| Algorithm agility and policy | Explicit postures, deterministic ranking, `Active`-only selection, no silent fallback | Versioned policy inputs, validation, migration/deprecation planning, authoring guidance |
+| Algorithm agility and policy | Explicit postures (including `HybridPreferred` over declared metadata), deterministic ranking, `Active`-only selection, availability/capability/category checks, explicit rejection reasons, no silent fallback | Versioned policy inputs, validation, migration/deprecation planning, authoring guidance |
 | Session lifecycle and recovery | None | Session state machine, recovery planning, operator/caller-supplied compromise signals, containment and re-establishment workflows |
-| Simulation, benchmarking, adversarial evaluation | Deterministic, offline selection and temporal simulator (`pqc-sim`) with structured traces and fixtures (`pqc-testkit`) | Lifecycle/session/recovery what-if simulation, reproducible benchmarking (`pqc-bench` candidate), adversarial evaluation corpus, independent review |
+| Simulation, benchmarking, adversarial evaluation | Deterministic, offline selection, temporal, and orchestration-pipeline simulator (`pqc-sim`) with structured traces and fixtures (`pqc-testkit`) | Lifecycle/session/recovery what-if simulation, reproducible benchmarking (`pqc-bench` candidate), adversarial evaluation corpus, independent review |
 
 ## Architecture at a glance
 
@@ -86,7 +91,7 @@ evaluation tooling. The eight crates below exist today:
 
 ```mermaid
 flowchart TD
-    SDK[pqc-sdk<br/>public facade] --> ENGINE[pqc-engine<br/>policy, temporal selection & future orchestration]
+    SDK[pqc-sdk<br/>public facade] --> ENGINE[pqc-engine<br/>policy, orchestration pipeline, temporal selection]
     SDK --> PQC[pqc-pqc<br/>provider boundary]
     SDK --> STATE[pqc-state<br/>metadata state]
     SDK --> TIME[pqc-time<br/>temporal coordination]
@@ -112,13 +117,13 @@ flowchart TD
 
 | Crate | Responsibility today | Dependencies |
 | --- | --- | --- |
-| [`pqc-core`](crates/pqc-core/README.md) | Dependency-free domain vocabulary: algorithm IDs/classes/families, metadata, security context, policy postures, errors; future home of additive time, session, and evolution vocabulary | **none** |
-| [`pqc-pqc`](crates/pqc-pqc/README.md) | Current provider boundary and catalog for all algorithm classes (classical, post-quantum, hybrid, symmetric); name is historical — a provider-neutral rename/split is proposed before adapters are added | `pqc-core` |
+| [`pqc-core`](crates/pqc-core/README.md) | Dependency-free domain vocabulary: algorithm IDs/classes/families, metadata, security context, policy postures, cryptographic requests, errors; future home of additive session and evolution vocabulary | **none** |
+| [`pqc-pqc`](crates/pqc-pqc/README.md) | Current provider boundary and catalog for all algorithm classes (classical, post-quantum, hybrid, symmetric), with explicit availability and provider descriptors; name is historical — a provider-neutral rename/split is proposed before adapters are added | `pqc-core` |
 | [`pqc-state`](crates/pqc-state/README.md) | Metadata-only key records, lifecycle rules, state store contract, in-memory reference store; never secrets | `pqc-core` |
 | [`pqc-time`](crates/pqc-time/README.md) | Deterministic, clock-free temporal coordination: explicit timestamps, windows, epochs, schedules, grace periods, fail-closed validation | `pqc-core` |
-| [`pqc-engine`](crates/pqc-engine/README.md) | Policy evaluation, temporal policy evaluation, and deterministic selection; proposed home of deterministic orchestration planning | `pqc-core`, `pqc-pqc`, `pqc-state`, `pqc-time` |
+| [`pqc-engine`](crates/pqc-engine/README.md) | Policy evaluation, temporal policy evaluation, deterministic selection, and the deterministic single-request orchestration pipeline with plans and rejection reasons | `pqc-core`, `pqc-pqc`, `pqc-state`, `pqc-time` |
 | [`pqc-sdk`](crates/pqc-sdk/README.md) | Public facade and common prelude; no added logic | core, pqc, state, time, engine |
-| [`pqc-sim`](crates/pqc-sim/README.md) | Deterministic, offline static and temporal scenario runner with structured traces; expands toward lifecycle, session, recovery, and adversarial what-if scenarios | `pqc-core`, `pqc-pqc`, `pqc-time`, `pqc-engine` |
+| [`pqc-sim`](crates/pqc-sim/README.md) | Deterministic, offline static, temporal, and orchestration-pipeline scenario runner with structured traces; expands toward lifecycle, session, recovery, and adversarial what-if scenarios | `pqc-core`, `pqc-pqc`, `pqc-time`, `pqc-engine` |
 | [`pqc-testkit`](crates/pqc-testkit/README.md) | Test provider and descriptor fixtures; test/example use only | `pqc-core`, `pqc-pqc` |
 
 ### Proposed components (not implemented)
@@ -149,8 +154,10 @@ A `Policy` receives a caller-supplied `SecurityContext` and an `AlgorithmFamily`
 and returns a `PolicyPosture`. The engine keeps only `Active` descriptors for
 that family whose class is allowed by the posture, ranks them deterministically,
 and returns the best match or `NoEligibleAlgorithm`. For `PostQuantumPreferred`
-the order is `PostQuantum` > `Hybrid` > `Classical`, then higher declared NIST
-category, then ascending algorithm identifier. A `TemporalPolicy` can make the
+the order is `PostQuantum` > `Hybrid` > `Classical`; for `HybridPreferred` it
+is `Hybrid` > `PostQuantum` > `Classical` over declared metadata only. Both
+then rank by higher declared NIST category and ascending algorithm identifier. A
+`TemporalPolicy` can make the
 posture depend on an `pqc-time`-validated `TemporalContext` (timestamp and
 epoch); missing time, rollback, excess drift, and out-of-schedule timestamps
 fail closed before policy evaluation. This is **metadata planning for one
@@ -222,11 +229,17 @@ cargo run -p pqc-sdk --example adaptive_selection --locked
 
 # Run the temporal adaptive orchestration example (includes static baseline)
 cargo run -p pqc-sdk --example temporal_orchestration --locked
+
+# Run the cryptographic orchestration pipeline example
+cargo run -p pqc-sdk --example orchestration_pipeline --locked
+
+# Run the reproducible orchestration simulation trace example
+cargo run -p pqc-sdk --example orchestration_simulation --locked
 ```
 
-The examples use `pqc-testkit` fixtures and print metadata decisions and
-structured temporal traces only. They perform no cryptographic operations and
-do not demonstrate sessions or protocol execution.
+The examples use `pqc-testkit` fixtures and print metadata plans, explicit
+rejection reasons, and structured traces only. They perform no cryptographic
+operations and do not demonstrate sessions or protocol execution.
 
 ## Repository layout
 
@@ -273,7 +286,7 @@ do not demonstrate sessions or protocol execution.
 | [References](docs/references.md) | Standards, research, and candidate implementation ecosystems across classical and post-quantum cryptography |
 | [Roadmap](docs/roadmap.md) | Phase-level direction, capability coverage, and exit criteria |
 | [Product backlog](docs/product-backlog.md) | Phased work items with explicit acceptance criteria, including proposed components |
-| [Architecture decisions](docs/adr/README.md) | Accepted decisions, including the scope reassessment (ADR-0007 to ADR-0009) and deterministic temporal coordination (ADR-0010) |
+| [Architecture decisions](docs/adr/README.md) | Accepted decisions, including the scope reassessment (ADR-0007 to ADR-0009), deterministic temporal coordination (ADR-0010), and the deterministic orchestration pipeline (ADR-0011) |
 
 ## Roadmap summary
 
@@ -281,7 +294,10 @@ do not demonstrate sessions or protocol execution.
   docs, CI, domain model, deterministic selection, metadata state, simulation,
   tests, the broader scope reassessment, and the Sprint 1 temporal adaptive
   orchestration slice (`pqc-time`, temporal policy evaluation, temporal
-  simulation traces, and example). Hosted CI run pending.
+  simulation traces, and example) plus the Sprint 1 cryptographic orchestration
+  pipeline (request vocabulary, explicit provider descriptors/availability,
+  deterministic plans/rejections, simulation traces, and examples). Hosted CI
+  run pending.
 - **Phase 1 — Cryptographic substrate and provider-neutral integration:**
   evaluate classical and post-quantum libraries, decide the provider boundary and
   naming, define operation requirements and catalog metadata; no crypto

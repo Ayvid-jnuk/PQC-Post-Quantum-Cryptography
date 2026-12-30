@@ -18,7 +18,10 @@ with classical ones, not as the crate's organizing purpose.
   `AlgorithmClass` (classical, post-quantum, or hybrid), `SecurityCategory`,
   and `AlgorithmStatus`.
 - Caller-supplied `SecurityContext` values.
-- `PolicyPosture` and its permitted algorithm classes.
+- `PolicyPosture` and its permitted algorithm classes, including
+  `HybridPreferred` over declared metadata.
+- `CryptographicRequest`, `SecurityRequirements`, and `SupportedCapabilities`
+  for the orchestration pipeline.
 
 ## Planned evolution
 

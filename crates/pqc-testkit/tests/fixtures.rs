@@ -2,7 +2,7 @@
 
 use pqc_core::{AlgorithmClass, AlgorithmFamily, AlgorithmId, AlgorithmStatus, SecurityCategory};
 use pqc_pqc::Provider;
-use pqc_testkit::{DEFAULT_PROVIDER_ID, TestProvider, descriptor};
+use pqc_testkit::{DEFAULT_PROVIDER_ID, ProviderAvailability, TestProvider, descriptor};
 
 #[test]
 fn descriptor_fixture_preserves_all_fields() {
@@ -55,6 +55,19 @@ fn test_provider_accepts_an_explicit_identifier() {
     let provider = TestProvider::with_id("simulation-catalog", []);
     assert_eq!(provider.provider_id(), "simulation-catalog");
     assert!(provider.descriptors().is_empty());
+    assert_eq!(provider.availability(), ProviderAvailability::Available);
+}
+
+#[test]
+fn test_provider_can_declare_unavailability() {
+    let provider = TestProvider::unavailable([]);
+    assert_eq!(provider.availability(), ProviderAvailability::Unavailable);
+    assert!(!provider.availability().is_available());
+
+    let explicit =
+        TestProvider::with_id_and_availability("explicit", ProviderAvailability::Unavailable, []);
+    assert_eq!(explicit.provider_id(), "explicit");
+    assert_eq!(explicit.availability(), ProviderAvailability::Unavailable);
 }
 
 #[test]

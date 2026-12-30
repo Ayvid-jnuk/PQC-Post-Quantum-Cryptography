@@ -26,4 +26,5 @@
 
 mod provider;
 
+pub use pqc_pqc::{ProviderAvailability, ProviderDescriptor};
 pub use provider::{DEFAULT_PROVIDER_ID, TestProvider, descriptor};

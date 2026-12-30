@@ -49,10 +49,12 @@ impl Selection {
 /// 2. Candidates are descriptors from the provider catalog that match `family`,
 ///    have [`AlgorithmStatus::Active`](pqc_core::AlgorithmStatus::Active), and
 ///    whose class is permitted by [`PolicyPosture::allows`].
-/// 3. Candidates are ranked by descending class priority (only relevant for
+/// 3. Candidates are ranked by descending class priority (relevant for
 ///    [`PolicyPosture::PostQuantumPreferred`], where `PostQuantum` > `Hybrid` >
-///    `Classical`), then descending declared [`SecurityCategory`] (an absent
-///    category ranks below category 1), then ascending [`AlgorithmId`].
+///    `Classical`, and for [`PolicyPosture::HybridPreferred`], where `Hybrid` >
+///    `PostQuantum` > `Classical`), then descending declared
+///    [`SecurityCategory`] (an absent category ranks below category 1), then
+///    ascending [`AlgorithmId`].
 /// 4. The first candidate is returned. If there are none, the engine returns
 ///    [`EngineError::NoEligibleAlgorithm`].
 ///
@@ -175,6 +177,12 @@ const fn class_rank(posture: PolicyPosture, class: AlgorithmClass) -> u8 {
         PolicyPosture::PostQuantumPreferred => match class {
             AlgorithmClass::PostQuantum => 3,
             AlgorithmClass::Hybrid => 2,
+            AlgorithmClass::Classical => 1,
+            _ => 0,
+        },
+        PolicyPosture::HybridPreferred => match class {
+            AlgorithmClass::Hybrid => 3,
+            AlgorithmClass::PostQuantum => 2,
             AlgorithmClass::Classical => 1,
             _ => 0,
         },

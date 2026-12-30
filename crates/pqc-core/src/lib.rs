@@ -10,8 +10,9 @@
 //! not the crate's organizing purpose.
 //!
 //! This crate currently defines identifiers, algorithm metadata, security
-//! context, and policy postures. Future additive vocabulary for time, sessions,
-//! orchestration intent, and key evolution is proposed in `docs/adr/0009`.
+//! context, policy postures, and the caller-facing cryptographic request
+//! vocabulary. Future additive vocabulary for time, sessions, multi-step
+//! orchestration plans, and key evolution is proposed in `docs/adr/0009`.
 //! The crate deliberately contains no cryptographic operations, no I/O, no
 //! randomness, no clock access, no temporal evaluation, no secret material,
 //! and no third-party dependencies. Time is public scheduling input, never a
@@ -27,6 +28,7 @@ mod algorithm;
 mod context;
 mod error;
 mod policy;
+mod request;
 
 pub use algorithm::{
     AlgorithmClass, AlgorithmDescriptor, AlgorithmFamily, AlgorithmId, AlgorithmStatus,
@@ -35,3 +37,4 @@ pub use algorithm::{
 pub use context::{DataClassification, RetentionHorizon, SecurityContext};
 pub use error::CoreError;
 pub use policy::PolicyPosture;
+pub use request::{CryptographicRequest, SecurityRequirements, SupportedCapabilities};

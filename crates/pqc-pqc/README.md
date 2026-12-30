@@ -10,9 +10,11 @@ cryptography is a major capability within the project, not the whole project.
 
 ## Current scope
 
-The initial foundation exposes only the `Provider` catalog trait. It declares
+The initial foundation exposes only the `Provider` catalog trait plus explicit
+`ProviderAvailability` and `ProviderDescriptor` metadata snapshots. It declares
 algorithm metadata for any `AlgorithmClass` and contains **no cryptographic
-primitives, key operations, or protocol operations**.
+primitives, key operations, or protocol operations**. Availability and
+capabilities are declared metadata, not live health checks or security claims.
 
 Operation-level traits, classical and PQC adapters, and contributor crates
 will be added only after:

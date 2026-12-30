@@ -80,6 +80,7 @@ fn postures_allow_only_their_declared_classes() {
             class == Classical
         );
         assert!(PolicyPosture::PostQuantumPreferred.allows(class));
+        assert!(PolicyPosture::HybridPreferred.allows(class));
         assert_eq!(
             PolicyPosture::PostQuantumRequired.allows(class),
             class == PostQuantum

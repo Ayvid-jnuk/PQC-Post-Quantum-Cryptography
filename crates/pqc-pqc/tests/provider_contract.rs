@@ -49,6 +49,24 @@ fn provider_reports_identity_and_catalog() {
 }
 
 #[test]
+fn provider_availability_defaults_to_available_and_descriptor_is_explicit() {
+    let provider = catalog();
+    assert_eq!(
+        provider.availability(),
+        pqc_pqc::ProviderAvailability::Available
+    );
+    assert!(provider.availability().is_available());
+
+    let descriptor = provider.provider_descriptor();
+    assert_eq!(descriptor.provider_id(), "fake-catalog");
+    assert_eq!(
+        descriptor.availability(),
+        pqc_pqc::ProviderAvailability::Available
+    );
+    assert_eq!(descriptor.descriptors(), provider.descriptors());
+}
+
+#[test]
 fn default_descriptor_lookup_finds_declared_algorithms() {
     let provider = catalog();
 

@@ -29,6 +29,13 @@ without temporal coordination):
 cargo run -p pqc-sdk --example temporal_orchestration --locked
 ```
 
+Run the cryptographic orchestration pipeline and simulation examples:
+
+```sh
+cargo run -p pqc-sdk --example orchestration_pipeline --locked
+cargo run -p pqc-sdk --example orchestration_simulation --locked
+```
+
 Or import the common surface:
 
 ```rust

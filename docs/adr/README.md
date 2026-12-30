@@ -18,6 +18,7 @@ just outcomes.
 | [0008](0008-temporal-coordination-as-public-input.md) | Temporal coordination is public scheduling input | Accepted | 2026-12-30 |
 | [0009](0009-proposed-component-additions.md) | Proposed component additions for the broader PQC scope | Accepted | 2026-12-30 |
 | [0010](0010-deterministic-temporal-coordination-crate.md) | Deterministic temporal coordination crate (`pqc-time`) | Accepted | 2026-12-30 |
+| [0011](0011-deterministic-orchestration-pipeline.md) | Deterministic metadata-only orchestration pipeline | Accepted | 2026-12-30 |
 
 ## Format
 

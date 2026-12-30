@@ -9,7 +9,8 @@
   [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md),
   [ADR-0008](adr/0008-temporal-coordination-as-public-input.md),
   [ADR-0009](adr/0009-proposed-component-additions.md),
-  [ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md)
+  [ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md),
+  [ADR-0011](adr/0011-deterministic-orchestration-pipeline.md)
 
 ## How to read this backlog
 
@@ -36,7 +37,8 @@ each capability is worked.
 - **Done (baseline):** implemented, tested, and documented in the initial
   foundation or scope-reassessment commit.
 - **Done (Sprint 1):** implemented, tested, and documented in the explicitly
-  scoped cross-phase Sprint 1 temporal adaptive orchestration slice.
+  scoped cross-phase Sprint 1 slices: temporal adaptive orchestration (PB-015)
+  and the cryptographic orchestration pipeline (PB-016).
 - **In progress:** partially implemented with remaining criteria recorded.
 - **Blocked:** cannot proceed in the current environment; reason recorded.
 - **Planned:** not started.
@@ -280,6 +282,52 @@ custody, session engine, or other proposed crate.
 
 ---
 
+## Cross-phase sprint slice — Sprint 1: Cryptographic orchestration pipeline
+
+This explicitly scoped slice was requested ahead of the nominal Phase 2/3
+gates to turn deterministic algorithm selection into a working orchestration
+pipeline. It adds request vocabulary, explicit provider capability discovery,
+eligibility evaluation, deterministic plan production, explicit rejection
+reasons, simulation scenarios, and examples. It adds no cryptography, key
+operations, protocol execution, custody, session engine, or proposed crate
+([ADR-0011](adr/0011-deterministic-orchestration-pipeline.md)).
+
+### PB-016 — Implement cryptographic orchestration pipeline sprint slice
+
+- **Status:** Done (Sprint 1) · **Priority:** P0 · **Depends on:** ADR-0005, ADR-0011
+- **Acceptance criteria:**
+  - `pqc-core` defines `CryptographicRequest` with algorithm family,
+    `SecurityRequirements` (posture plus optional minimum declared category),
+    data sensitivity and retention via `SecurityContext`, and
+    `SupportedCapabilities`; `PolicyPosture::HybridPreferred` is additive and
+    selects only provider-declared hybrid metadata.
+  - `pqc-pqc` exposes explicit `ProviderAvailability` and `ProviderDescriptor`
+    capability snapshots, with existing provider fixtures defaulting to
+    available.
+  - `pqc-engine` provides `Orchestrator::discover_capabilities` and
+    `Orchestrator::plan`, producing a deterministic `ExecutionPlan` containing
+    request, selected configuration, provider identifier, `PolicyDecision`, and
+    an explicitly non-security metadata explanation.
+  - Unavailable providers, duplicate provider identifiers, unsupported
+    families, deprecated/candidate/non-selectable algorithms,
+    posture-incompatible classes, caller-unsupported capabilities, and
+    insufficient declared categories cannot pass silently and are reported as
+    deterministic `RejectionReason`s with no eligible configurations.
+  - Ranking is deterministic and independent of catalog/provider registration
+    order; security requirements changing between requests produce
+    correspondingly different plans or rejections.
+  - `pqc-sim` adds orchestration scenarios and reproducible structured traces;
+    runnable `orchestration_pipeline` and `orchestration_simulation` examples
+    cover classical, post-quantum-preferred, hybrid-preferred, unavailable
+    provider, deprecated algorithm rejection, no eligible configuration, and
+    changing security requirements.
+  - Tests cover all of the above; provider neutrality, existing selection and
+    temporal contracts, crate boundaries, and zero third-party dependencies are
+    preserved. No custom cryptography, invented hybrid constructions, real
+    encryption, key exchange, or secret material is introduced.
+
+---
+
 ## Phase 1 — Cryptographic substrate and provider-neutral integration
 
 **Phase gate:** accepted provider and naming ADR(s), recorded evaluation
@@ -460,7 +508,12 @@ implementation before this gate.
 
 ### PB-207 — Specify the adaptive orchestration model
 
-- **Status:** Planned · **Priority:** P0 · **Depends on:** PB-201
+- **Status:** In progress (Sprint 1 single-request pipeline slice documented in ADR-0011) · **Priority:** P0 · **Depends on:** PB-201
+- **Progress:** ADR-0011 records the caller-facing request, provider
+  capability discovery, deterministic eligibility/ranking, metadata-only
+  execution plan, and explicit rejection reasons for one request. Multi-step
+  plan ordering, operation/key/session binding, failure policy, and composition
+  with lifecycle/session state remain to be designed.
 - **Acceptance criteria:**
   - A design document or ADR defines orchestration intent, policy and context
     evaluation, candidate plan generation, deterministic plan selection,
@@ -627,7 +680,11 @@ design.
 
 ### PB-307 — Implement deterministic orchestration planning
 
-- **Status:** Planned · **Priority:** P0 · **Depends on:** PB-207
+- **Status:** In progress (Sprint 1 single-request pipeline implemented) · **Priority:** P0 · **Depends on:** PB-207
+- **Progress:** `Orchestrator::plan` produces deterministic, explainable,
+  metadata-only `ExecutionPlan`s or typed rejections from requests and explicit
+  provider descriptors, with orchestration simulation traces. Multi-step plans,
+  state/lifecycle/temporal/session inputs, and plan binding remain pending.
 - **Acceptance criteria:**
   - Given policy, context, provider catalog, metadata state, explicit temporal
     inputs, and session intent, the engine produces an explainable plan or a
@@ -832,11 +889,13 @@ enters the core.
 
 ### PB-503 — Expand deterministic simulation scenarios and reports
 
-- **Status:** In progress (Sprint 1 temporal scenarios) · **Priority:** P1 · **Depends on:** PB-501
+- **Status:** In progress (Sprint 1 temporal and orchestration-pipeline scenarios) · **Priority:** P1 · **Depends on:** PB-501
 - **Progress:** `pqc-sim` supports temporal scenarios with explicit scheduled
   and observed timestamps, epoch schedules, policy identifiers, catalog
   availability changes, epoch transitions, deterministic structured traces,
-  and deterministic text rendering. Lifecycle, session, recovery, and future
+  and deterministic text rendering. It also supports orchestration scenarios
+  over caller-facing requests and explicit provider descriptors, tracing plans
+  and rejection reasons. Lifecycle, session, recovery, and future
   peer-capability scenarios remain pending.
 - **Acceptance criteria:**
   - `pqc-sim` scenarios cover policy matrix combinations, temporal schedules

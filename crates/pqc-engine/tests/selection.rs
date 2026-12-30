@@ -172,6 +172,19 @@ fn postures_filter_and_rank_classes_as_documented() {
         )
         .unwrap();
     assert_eq!(key_agreement.algorithm().id().as_str(), "x25519");
+
+    let hybrid_preferred = engine
+        .select_algorithm(
+            family,
+            &SHORT_LIVED,
+            &constant(PolicyPosture::HybridPreferred),
+        )
+        .unwrap();
+    assert_eq!(
+        hybrid_preferred.algorithm().id().as_str(),
+        "hybrid-x25519-ml-kem-768"
+    );
+    assert_eq!(hybrid_preferred.posture(), PolicyPosture::HybridPreferred);
 }
 
 #[test]

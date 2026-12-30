@@ -32,6 +32,17 @@ Temporal scenarios can model changing security contexts, policy identifiers
 (including time-dependent policy resolution), algorithm availability, and
 epoch transitions across a session without any cryptography or clock access.
 
+Orchestration pipeline scenarios:
+
+- `OrchestrationStep` / `OrchestrationScenario`: a caller-facing
+  `CryptographicRequest` plus explicit provider descriptors (identifier,
+  declared availability, and declared algorithm catalogs) per step.
+- `run_orchestration_scenario`: evaluates each step through `Orchestrator` and
+  records canonical provider discovery plus either an `ExecutionPlan` or an
+  `OrchestrationError` with explicit rejection reasons.
+- `OrchestrationTraceEntry` / `OrchestrationSimulationReport`: deterministic
+  structured trace and human-readable rendering with planned/rejected counts.
+
 ## Planned expansion
 
 PQC's scope includes simulation, benchmarking, and adversarial evaluation.

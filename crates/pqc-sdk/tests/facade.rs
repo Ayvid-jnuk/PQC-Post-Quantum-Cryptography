@@ -15,6 +15,44 @@ fn facade_exposes_module_paths_and_prelude() {
 }
 
 #[test]
+fn sdk_plans_through_the_orchestration_pipeline() {
+    let provider = TestProvider::with_id(
+        "provider-a",
+        [descriptor(
+            "hybrid-x25519-ml-kem-768",
+            AlgorithmFamily::KeyEncapsulation,
+            AlgorithmClass::Hybrid,
+            Some(SecurityCategory::Category3),
+            AlgorithmStatus::Active,
+        )],
+    );
+    let request = CryptographicRequest::new(
+        AlgorithmFamily::KeyEncapsulation,
+        SecurityContext::new(DataClassification::Confidential, RetentionHorizon::Archive),
+        SecurityRequirements::new(
+            PolicyPosture::HybridPreferred,
+            Some(SecurityCategory::Category3),
+        ),
+        SupportedCapabilities::all(),
+    );
+
+    let plan = Orchestrator::new()
+        .with_provider(&provider)
+        .plan(&request)
+        .unwrap();
+    assert_eq!(plan.provider_id(), "provider-a");
+    assert_eq!(
+        plan.configuration().id().as_str(),
+        "hybrid-x25519-ml-kem-768"
+    );
+    assert!(matches!(
+        plan.policy_decision().posture(),
+        PolicyPosture::HybridPreferred
+    ));
+    assert!(!plan.explanation().is_empty());
+}
+
+#[test]
 fn sdk_selects_algorithms_through_the_engine() {
     let provider = TestProvider::new([
         descriptor(

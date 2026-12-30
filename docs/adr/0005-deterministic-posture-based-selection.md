@@ -22,12 +22,16 @@ that demonstrates policy separation without implying security guarantees.
    - `HybridRequired`: only `Hybrid`.
    - `PostQuantumPreferred`: all classes allowed, ranked `PostQuantum` >
      `Hybrid` > `Classical`.
+   - `HybridPreferred`: added by [ADR-0011](0011-deterministic-orchestration-pipeline.md);
+     all classes allowed, ranked `Hybrid` > `PostQuantum` > `Classical` when a
+     provider explicitly declares hybrid metadata.
 3. The engine filters provider descriptors to:
    - requested family,
    - `Active` status only (`Candidate` and `Deprecated` excluded),
    - class allowed by the posture.
 4. Remaining candidates are ranked by:
-   - descending class priority (only varies for `PostQuantumPreferred`),
+   - descending class priority (varies for `PostQuantumPreferred` and
+     `HybridPreferred`),
    - descending declared NIST category, with absent category below category 1,
    - ascending `AlgorithmId` for deterministic tie-breaking.
 5. The top candidate is returned with the posture in a `Selection`. If none

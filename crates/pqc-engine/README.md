@@ -16,6 +16,24 @@ Policy evaluation and orchestration planning boundary for PQC.
   it uses the same filtering and ranking with a posture produced by a
   `TemporalPolicy`.
 - `Selection`: the selected descriptor plus the posture that produced it.
+- `Orchestrator`: deterministic single-request orchestration pipeline over
+  explicit provider descriptors, producing `ExecutionPlan`s or
+  `OrchestrationError::NoEligibleConfiguration` with typed `RejectionReason`s.
+- `PolicyDecision`, `ExecutionPlan`, and `RejectionReason`: effective policy
+  decision, selected configuration/provider/explanation, and explicit rejection
+  reasons.
+
+## Orchestration pipeline
+
+`Orchestrator::plan(&CryptographicRequest)` discovers provider capabilities in
+canonical order, rejects duplicate provider identifiers, ignores unavailable
+providers, and keeps only `Active` descriptors matching family, posture,
+caller-supported capabilities, and any minimum declared category. Eligible
+configurations are ranked by posture class rank, descending declared category,
+ascending algorithm identifier, then ascending provider identifier. The plan
+records the original request, selected descriptor, provider identifier, policy
+decision, and a metadata-only explanation. The pipeline performs no
+cryptographic operation and does not establish cryptographic security.
 
 ## Selection contract
 
@@ -23,7 +41,8 @@ Policy evaluation and orchestration planning boundary for PQC.
 2. Keep `Active` descriptors for the requested family whose class is allowed by
    the posture. `Candidate` and `Deprecated` entries are never selected.
 3. Rank by class (`PostQuantum` > `Hybrid` > `Classical` for
-   `PostQuantumPreferred`), then by descending declared security category
+   `PostQuantumPreferred`; `Hybrid` > `PostQuantum` > `Classical` for
+   `HybridPreferred` over declared metadata), then by descending declared security category
    (absent category ranks below category 1), then by ascending algorithm
    identifier.
 4. Return the first candidate, or `EngineError::NoEligibleAlgorithm`.
@@ -39,14 +58,14 @@ reads a clock and never evaluates schedules or derives entropy from time.
 ## Broader scope (not implemented)
 
 PQC's target is adaptive cryptographic orchestration across classical and
-post-quantum cryptography. `pqc-engine` is the proposed home of deterministic
-**orchestration planning**: turning policy, context, catalog capabilities,
-metadata state, explicit temporal inputs, and session intent into an
-explainable plan across providers, protocols, lifecycle, and sessions
+post-quantum cryptography. The Sprint 1 `Orchestrator` covers one request over
+explicit provider descriptors ([ADR-0011](../../docs/adr/0011-deterministic-orchestration-pipeline.md)).
+Deterministic multi-step **orchestration planning** across metadata state,
+explicit temporal inputs, lifecycle, and session intent remains proposed
 (PB-207, PB-307). If that responsibility grows too broad, a later ADR may split
 it into an orchestrator crate.
 
-Selection remains metadata planning only. The engine does not implement
+Selection and the pipeline remain metadata planning only. The engine does not implement
 cryptography, execute protocol operations, negotiate with peers, manage
 sessions, read clocks, verify provider claims, or handle secrets. Time enters
 only through `pqc-time` as an explicit input, never as entropy.

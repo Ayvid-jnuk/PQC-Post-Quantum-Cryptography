@@ -5,7 +5,8 @@
 - **Scope basis:** [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md),
   [ADR-0008](adr/0008-temporal-coordination-as-public-input.md),
   [ADR-0009](adr/0009-proposed-component-additions.md),
-  [ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md)
+  [ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md),
+  [ADR-0011](adr/0011-deterministic-orchestration-pipeline.md)
 
 This roadmap describes gates, not delivery dates. A phase is complete only when
 its exit criteria and backlog items are satisfied. Phases may overlap in
@@ -27,7 +28,7 @@ roadmap.
 
 | Capability | Phase 0 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Adaptive orchestration | Selection only | Operation contracts | Orchestration design | Planning kernel + plan binding | State/custody coordination | Policy/richer planning, SDK | Adversarial plans |
+| Adaptive orchestration | Selection + Sprint 1 single-request orchestration pipeline | Operation contracts | Orchestration design | Multi-step planning + plan binding | State/custody coordination | Policy/richer planning, SDK | Adversarial plans |
 | State and key evolution | Metadata lifecycle | — | Evolution design | — | Evolution model + workflows | Migration planning | Compromise-path evaluation |
 | Temporal coordination | Caller timestamps + Sprint 1 `pqc-time` core and temporal selection simulation | — | Time design (core recorded in ADR-0010) | — | Temporal engine (core implemented in Sprint 1; lifecycle/session consumers pending) | Time-driven sessions/rekey | Clock-abuse evaluation |
 | Classical + PQC integration | Metadata classes | Provider evaluation + naming | Hybrid/downgrade design | Vetted adapters + approved hybrids | — | Migration/deprecation policy | Adversarial provider tests |
@@ -39,7 +40,7 @@ roadmap.
 
 | Phase | Objective | Status | Exit gate (summary) |
 | --- | --- | --- | --- |
-| **0. Engineering foundation and scope baseline** | Workspace, domain model, deterministic selection, metadata state, simulation, docs, CI, scope reassessment, plus Sprint 1 temporal adaptive orchestration slice | Baseline and Sprint 1 slice implemented locally; hosted CI run pending | Workspace builds, tests, lints, and docs clean; broader scope and proposed components accepted in ADRs |
+| **0. Engineering foundation and scope baseline** | Workspace, domain model, deterministic selection, metadata state, simulation, docs, CI, scope reassessment, plus Sprint 1 temporal and orchestration-pipeline slices | Baseline and Sprint 1 slices implemented locally; hosted CI run pending | Workspace builds, tests, lints, and docs clean; broader scope and proposed components accepted in ADRs |
 | **1. Cryptographic substrate and provider-neutral integration** | Evaluate classical and post-quantum library ecosystems; define provider boundary, operation requirements, and agility metadata | Planned | Evaluation matrix, provider/naming ADR, catalog metadata design, updated supply-chain policy and threat model |
 | **2. Adaptive orchestration, protocol, session, and temporal design** | Complete independently reviewed designs for orchestration, the first protocol, session lifecycle and recovery, temporal coordination, and key evolution | Planned | Reviewed specs/ADRs, hybrid/downgrade/time/recovery analysis, test plan, updated threat model |
 | **3. Vetted providers, approved protocol, and orchestration kernel** | Wrap evaluated classical/PQC libraries, implement approved protocol and hybrid constructions, and build deterministic orchestration planning and plan binding | Planned | Reviewed adapters, standard vectors, negative/fuzz/interoperability tests, deterministic plan tests |
@@ -77,6 +78,13 @@ Delivered in the baseline:
   missing time, invalid schedules, availability changes, policy changes, and
   fail-closed behavior. No cryptography, session/lifecycle engine, or other
   proposed crate added.
+- Sprint 1 cryptographic orchestration pipeline slice (PB-016): caller-facing
+  `CryptographicRequest`, explicit provider descriptors and availability,
+  deterministic `Orchestrator::plan` producing structured `ExecutionPlan`s or
+  explicit `RejectionReason`s ([ADR-0011](adr/0011-deterministic-orchestration-pipeline.md)),
+  `HybridPreferred` posture over declared metadata only, orchestration scenario
+  traces in `pqc-sim`, runnable examples, and tests. Still metadata-only with
+  no cryptography, primitives, invented hybrids, or secret material.
 
 Exit criteria:
 

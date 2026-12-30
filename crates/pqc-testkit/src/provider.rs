@@ -2,7 +2,7 @@ use pqc_core::{
     AlgorithmClass, AlgorithmDescriptor, AlgorithmFamily, AlgorithmId, AlgorithmStatus,
     SecurityCategory,
 };
-use pqc_pqc::Provider;
+use pqc_pqc::{Provider, ProviderAvailability};
 
 /// Default identifier used by [`TestProvider::new`].
 pub const DEFAULT_PROVIDER_ID: &str = "pqc-testkit";
@@ -14,27 +14,55 @@ pub const DEFAULT_PROVIDER_ID: &str = "pqc-testkit";
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TestProvider {
     provider_id: String,
+    availability: ProviderAvailability,
     descriptors: Vec<AlgorithmDescriptor>,
 }
 
 impl TestProvider {
-    /// Creates a test provider with the default identifier.
+    /// Creates an available test provider with the default identifier.
     pub fn new(descriptors: impl IntoIterator<Item = AlgorithmDescriptor>) -> Self {
         Self {
             provider_id: DEFAULT_PROVIDER_ID.to_owned(),
+            availability: ProviderAvailability::Available,
             descriptors: descriptors.into_iter().collect(),
         }
     }
 
-    /// Creates a test provider with an explicit identifier.
+    /// Creates an unavailable test provider with the default identifier.
+    pub fn unavailable(descriptors: impl IntoIterator<Item = AlgorithmDescriptor>) -> Self {
+        Self::new(descriptors).with_availability(ProviderAvailability::Unavailable)
+    }
+
+    /// Creates an available test provider with an explicit identifier.
     pub fn with_id(
         provider_id: impl Into<String>,
         descriptors: impl IntoIterator<Item = AlgorithmDescriptor>,
     ) -> Self {
         Self {
             provider_id: provider_id.into(),
+            availability: ProviderAvailability::Available,
             descriptors: descriptors.into_iter().collect(),
         }
+    }
+
+    /// Creates a test provider with an explicit identifier and availability.
+    pub fn with_id_and_availability(
+        provider_id: impl Into<String>,
+        availability: ProviderAvailability,
+        descriptors: impl IntoIterator<Item = AlgorithmDescriptor>,
+    ) -> Self {
+        Self {
+            provider_id: provider_id.into(),
+            availability,
+            descriptors: descriptors.into_iter().collect(),
+        }
+    }
+
+    /// Sets the declared availability of this fixture provider.
+    #[must_use]
+    pub const fn with_availability(mut self, availability: ProviderAvailability) -> Self {
+        self.availability = availability;
+        self
     }
 }
 
@@ -45,6 +73,10 @@ impl Provider for TestProvider {
 
     fn descriptors(&self) -> &[AlgorithmDescriptor] {
         &self.descriptors
+    }
+
+    fn availability(&self) -> ProviderAvailability {
+        self.availability
     }
 }
 

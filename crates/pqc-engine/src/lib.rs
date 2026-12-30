@@ -17,10 +17,13 @@
 //! excess drift, and timestamps outside the epoch schedule fail closed in
 //! `pqc-time` before any policy evaluation or selection occurs.
 //!
-//! Deterministic multi-step orchestration planning over policy, context,
-//! catalog capabilities, metadata state, explicit temporal inputs, and session
-//! intent is proposed here for later phases (`docs/adr/0009`). It does not
-//! exist yet.
+//! The Sprint 1 [`Orchestrator`] evaluates a caller-facing
+//! [`CryptographicRequest`](pqc_core::CryptographicRequest) against explicit
+//! provider descriptors and produces a deterministic [`ExecutionPlan`] or an
+//! [`OrchestrationError`] with explicit [`RejectionReason`]s
+//! (`docs/adr/0011`). Deterministic multi-step orchestration planning over
+//! metadata state, explicit temporal inputs, lifecycle, and session intent is
+//! proposed for later phases (`docs/adr/0009`). It does not exist yet.
 //!
 //! ## What this crate does not do
 //!
@@ -42,8 +45,12 @@
 
 mod engine;
 mod error;
+mod orchestration;
 mod policy;
 
 pub use engine::{Engine, Selection};
 pub use error::EngineError;
+pub use orchestration::{
+    ExecutionPlan, OrchestrationError, Orchestrator, PolicyDecision, RejectionReason,
+};
 pub use policy::{Policy, TemporalPolicy};
