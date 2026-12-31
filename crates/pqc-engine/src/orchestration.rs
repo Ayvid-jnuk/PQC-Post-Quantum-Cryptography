@@ -6,7 +6,7 @@ use pqc_core::{
     AlgorithmClass, AlgorithmDescriptor, AlgorithmFamily, AlgorithmId, AlgorithmStatus,
     CryptographicRequest, PolicyPosture, SecurityCategory, SupportedCapabilities,
 };
-use pqc_pqc::{Provider, ProviderDescriptor};
+use pqc_pqc::{Provider, ProviderDescriptor, ProviderOperations};
 
 /// The policy decision applied to a request.
 ///
@@ -266,16 +266,18 @@ impl std::error::Error for OrchestrationError {}
 /// A deterministic, metadata-only execution plan for one request.
 ///
 /// A plan binds the selected algorithm configuration to the provider that
-/// declared it and records the policy decision and explanation. It is a
-/// planning artifact only: no cryptographic operation has been performed, and
-/// selection does not prove that the provider implementation or parameters are
-/// sound.
+/// declared it and records the policy decision, the operations that the
+/// selected available provider declares executable for the configuration, and
+/// the explanation. It is a planning artifact only: no cryptographic operation
+/// has been performed, and selection does not prove that the provider
+/// implementation or parameters are sound.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExecutionPlan {
     request: CryptographicRequest,
     provider_id: String,
     configuration: AlgorithmDescriptor,
     policy_decision: PolicyDecision,
+    executable_operations: ProviderOperations,
     explanation: String,
 }
 
@@ -301,6 +303,17 @@ impl ExecutionPlan {
         &self.policy_decision
     }
 
+    /// Returns the operations declared executable for the selected
+    /// configuration by its available provider.
+    ///
+    /// This set is derived only from the selected provider's declared
+    /// capabilities. It is empty for metadata-only providers. A non-empty set
+    /// is an adapter declaration, not runtime verification that an operation
+    /// will succeed or is secure.
+    pub const fn executable_operations(&self) -> ProviderOperations {
+        self.executable_operations
+    }
+
     /// Returns the deterministic explanation of the selection.
     pub fn explanation(&self) -> &str {
         &self.explanation
@@ -314,8 +327,10 @@ impl ExecutionPlan {
 /// or explicit [`ProviderDescriptor`] values, evaluates availability,
 /// algorithm status, policy posture, caller-supported capabilities, and
 /// optional minimum declared category, then selects one configuration by the
-/// documented ranking. It never executes cryptographic operations, negotiates
-/// with peers, reads clocks, or holds secret material.
+/// documented ranking. Plans expose only the selected available provider's
+/// declared executable operations; metadata-only providers declare none. The
+/// orchestrator never executes cryptographic operations, negotiates with peers,
+/// reads clocks, or holds secret material.
 ///
 /// # Selection contract
 ///
@@ -464,6 +479,7 @@ impl Orchestrator {
             provider_id: selected.provider_id.clone(),
             configuration: selected.descriptor.clone(),
             policy_decision: decision,
+            executable_operations: selected.operations,
             explanation,
         })
     }
@@ -472,6 +488,7 @@ impl Orchestrator {
 struct Candidate {
     provider_id: String,
     descriptor: AlgorithmDescriptor,
+    operations: ProviderOperations,
 }
 
 fn evaluate_provider(
@@ -509,6 +526,7 @@ fn evaluate_provider(
         candidates.push(Candidate {
             provider_id: provider_id.to_owned(),
             descriptor: descriptor.clone(),
+            operations: provider.operations_for(descriptor.id()),
         });
     }
 
@@ -587,7 +605,10 @@ fn rejection_for(
 fn canonical_provider(provider: &ProviderDescriptor) -> ProviderDescriptor {
     let mut descriptors: Vec<AlgorithmDescriptor> = provider.descriptors().to_vec();
     descriptors.sort_by(|left, right| left.id().cmp(right.id()));
+    let mut capabilities = provider.operation_capabilities().to_vec();
+    capabilities.sort_by(|left, right| left.algorithm().cmp(right.algorithm()));
     ProviderDescriptor::new(provider.provider_id(), provider.availability(), descriptors)
+        .with_operation_capabilities(capabilities)
 }
 
 const fn class_rank(posture: PolicyPosture, class: AlgorithmClass) -> u8 {
@@ -636,8 +657,13 @@ fn explain_selection(
         .map(ToString::to_string)
         .collect::<Vec<_>>()
         .join(", ");
+    let operations = if selected.operations.is_empty() {
+        "no executable operations".to_owned()
+    } else {
+        format!("[{}]", selected.operations)
+    };
     format!(
-        "provider `{}` is available and declares active {} algorithm `{}` of class {} with {category}; posture {} permits {}; caller-supported classes [{capabilities}] include {}; {minimum} (classification {:?}, retention {:?}). This is a metadata plan only and does not establish cryptographic security or imply that a cryptographic operation was performed.",
+        "provider `{}` is available and declares active {} algorithm `{}` of class {} with {category}; posture {} permits {}; caller-supported classes [{capabilities}] include {}; {minimum} (classification {:?}, retention {:?}). Executable operations declared by the available selected provider: {operations}. This is a metadata plan only and does not establish cryptographic security or imply that a cryptographic operation was performed.",
         selected.provider_id,
         request.family(),
         descriptor.id(),

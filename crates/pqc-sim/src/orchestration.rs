@@ -216,10 +216,11 @@ impl fmt::Display for OrchestrationTraceEntry {
                     .iter()
                     .map(|descriptor| {
                         format!(
-                            "{}:{}:{}",
+                            "{}:{}:{}:ops[{}]",
                             descriptor.id(),
                             descriptor.class(),
-                            descriptor.status()
+                            descriptor.status(),
+                            provider.operations_for(descriptor.id())
                         )
                     })
                     .collect::<Vec<_>>()
@@ -235,10 +236,11 @@ impl fmt::Display for OrchestrationTraceEntry {
             .join("; ");
         let outcome = match &self.outcome {
             OrchestrationStepOutcome::Planned(plan) => format!(
-                "planned provider={} configuration={} posture={} explanation={}",
+                "planned provider={} configuration={} posture={} executable-operations=[{}] explanation={}",
                 plan.provider_id(),
                 plan.configuration().id(),
                 plan.policy_decision().posture(),
+                plan.executable_operations(),
                 plan.explanation()
             ),
             OrchestrationStepOutcome::Rejected(error) => format!("rejected {error}"),

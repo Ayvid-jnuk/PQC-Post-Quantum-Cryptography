@@ -6,7 +6,8 @@ use pqc_core::{
     SupportedCapabilities,
 };
 use pqc_engine::RejectionReason;
-use pqc_pqc::{ProviderAvailability, ProviderDescriptor};
+use pqc_pqc::ml_kem::MlKem768Provider;
+use pqc_pqc::{Provider, ProviderAvailability, ProviderDescriptor};
 use pqc_sim::{
     OrchestrationScenario, OrchestrationStep, OrchestrationStepOutcome, run_orchestration_scenario,
 };
@@ -253,6 +254,53 @@ fn orchestration_simulation_is_reproducible_and_renderable() {
     assert!(trace.contains("`legacy-kem` is deprecated"));
     assert!(trace.contains("providers=[provider-a:available:"));
     assert!(trace.contains("providers=[provider-a:unavailable:"));
+    assert!(trace.contains("executable-operations=[none]"));
+    assert!(trace.contains("ops[none]"));
+}
+
+#[test]
+fn orchestration_trace_distinguishes_declared_capabilities_availability_and_executable_operations()
+{
+    let request = request(
+        PolicyPosture::PostQuantumPreferred,
+        Some(SecurityCategory::Category3),
+        SupportedCapabilities::all(),
+    );
+    let available = MlKem768Provider::new();
+    let unavailable = MlKem768Provider::unavailable();
+
+    let scenario = OrchestrationScenario::new("real provider distinction")
+        .with_step(
+            OrchestrationStep::new("available", request.clone())
+                .with_provider(available.provider_descriptor()),
+        )
+        .with_step(
+            OrchestrationStep::new("unavailable", request)
+                .with_provider(unavailable.provider_descriptor()),
+        );
+    let report = run_orchestration_scenario(&scenario);
+    assert_eq!(report.planned_count(), 1);
+    assert_eq!(report.rejected_count(), 1);
+
+    let available_entry = &report.entries()[0];
+    let plan = match available_entry.outcome() {
+        OrchestrationStepOutcome::Planned(plan) => plan,
+        other => panic!("expected plan, got {other:?}"),
+    };
+    assert_eq!(
+        plan.executable_operations().to_string(),
+        "key-generation, encapsulation-key-import, encapsulation-key-export, encapsulation, decapsulation"
+    );
+    let trace = report.render_trace();
+    assert!(trace.contains("step=available"));
+    assert!(trace.contains("executable-operations=[key-generation, encapsulation-key-import, encapsulation-key-export, encapsulation, decapsulation]"));
+    assert!(trace.contains("ml-kem-768:post-quantum:active:ops[key-generation"));
+    assert!(trace.contains("step=unavailable"));
+    assert!(trace.contains("provider `rustcrypto-ml-kem-768` is unavailable"));
+    assert!(trace.contains(
+        "rustcrypto-ml-kem-768:unavailable:[ml-kem-768:post-quantum:active:ops[key-generation"
+    ));
+    assert!(!trace.contains("shared-secret"));
 }
 
 #[test]

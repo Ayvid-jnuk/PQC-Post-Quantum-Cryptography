@@ -55,12 +55,16 @@ scope, and changes to security boundaries. See
 
 Prerequisites:
 
-- Rust 1.85 or newer (edition 2024). Stable is recommended.
+- Rust 1.87 or newer (edition 2024). Stable is recommended. The MSRV was
+  raised from 1.85 in
+  [ADR-0013](docs/adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md).
 - `rustfmt` and `clippy` components (`rustup component add rustfmt clippy`).
 - `git`.
 
-The workspace currently has zero third-party dependencies, so builds should not
-need network access.
+Third-party dependencies are currently confined to `pqc-pqc`: pinned
+`ml-kem = 0.3.3` and `zeroize = 1.9.2` plus transitive crates in `Cargo.lock`.
+The first build fetches those crates; builds are offline only after they are
+cached.
 
 Run the full local checks before opening a pull request:
 
@@ -68,12 +72,16 @@ Run the full local checks before opening a pull request:
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 cargo test --workspace --all-targets --all-features --locked
+cargo test -p pqc-pqc --locked
 cargo test --workspace --doc --all-features --locked
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features --locked
 
 # Run the runnable examples
 cargo run -p pqc-sdk --example adaptive_selection --locked
 cargo run -p pqc-sdk --example temporal_orchestration --locked
+cargo run -p pqc-sdk --example orchestration_pipeline --locked
+cargo run -p pqc-sdk --example orchestration_simulation --locked
+cargo run -p pqc-sdk --example ml_kem_provider --locked
 ```
 
 If `cargo-deny` is installed, also run:
@@ -82,10 +90,16 @@ If `cargo-deny` is installed, also run:
 cargo deny check
 ```
 
+Verify the MSRV with the pinned dependency graph:
+
+```sh
+cargo +1.87.0 check --workspace --all-targets --all-features --locked
+```
+
 `[graph] all-features = true` is set in `deny.toml`; cargo-deny 0.22 rejects an
 `--all-features` flag on `check`.
 
-CI also runs on the minimum supported Rust version (`1.85.0`), multiple
+CI also runs on the minimum supported Rust version (`1.87.0`), multiple
 operating systems, and `cargo-deny`. See
 [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
@@ -107,26 +121,37 @@ operating systems, and `cargo-deny`. See
   simulation logic deterministic. Avoid clocks, RNG, I/O, and network access in
   those layers; pass time values in explicitly and never use time as entropy.
 - **Boundaries:** keep metadata free of secrets, keep protocol/provider code
-  out of policy and state crates, and keep `pqc-sim`, `pqc-bench`, and
+  out of policy and state crates, keep algorithm-specific provider code out of
+  `pqc-core` and `pqc-engine`, and keep `pqc-sim`, `pqc-bench`, and
   `pqc-testkit` out of production dependency paths.
+- **Secrets and test helpers:** use opaque, non-`Clone`, redacted, zeroizing
+  types for secret material; never log or serialize secrets; never add
+  production secret-key import/export casually; keep deterministic seed/input
+  helpers behind non-default test-only features with explicit warnings.
 - **Naming:** identifiers are lowercase ASCII slugs (`ml-kem-768`, not
   `ML-KEM-768`).
 
 ## Dependencies
 
-The initial foundation deliberately has **no third-party dependencies**. If you
-believe one is necessary:
+Third-party dependencies are currently limited to pinned `ml-kem = 0.3.3` and
+`zeroize = 1.9.2` (plus transitive crates locked in `Cargo.lock`, including
+the security-patched `ctutils = 0.4.9`), declared only by `pqc-pqc` under
+[ADR-0012](docs/adr/0012-ml-kem-provider-integration.md) and
+[ADR-0013](docs/adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md).
+If you believe another dependency is necessary:
 
 1. Open a discussion first. Explain what cannot be done safely without it.
-2. Write an ADR covering purpose, maintenance, license, audit status, `unsafe`
-   or FFI exposure, MSRV, platform support, and alternatives.
+2. Write an ADR covering purpose, maintenance, license, advisory history, audit
+   status, `unsafe` or FFI exposure, MSRV, platform support, randomness/secret
+   handling, and alternatives.
 3. Prefer crates that are maintained, widely reviewed, and permissively
    licensed. `deny.toml` currently allows MIT, Apache-2.0, BSD-2/3-Clause, ISC,
    Unicode-3.0, and Zlib; adding a license requires review.
 4. Pin an explicit version; wildcard versions are denied by `deny.toml`.
-5. Never add a dependency to `pqc-core` without revisiting
-   [ADR-0001](docs/adr/0001-workspace-and-crate-boundaries.md) and
-   [ADR-0002](docs/adr/0002-core-independence-from-commercial-platform.md).
+5. Keep `pqc-core` dependency-free and keep algorithm-specific provider crates
+   out of `pqc-engine`; revisit [ADR-0001](docs/adr/0001-workspace-and-crate-boundaries.md)
+   and [ADR-0002](docs/adr/0002-core-independence-from-commercial-platform.md)
+   before changing either boundary.
 6. Never add a dependency that contacts a service, requires a license key, or
    gates core functionality.
 
@@ -138,7 +163,8 @@ Changes to the following need extra care, tests, and a review note:
 - Descriptor metadata invariants, provider contracts, or provider naming.
 - Key lifecycle transitions, timestamps, state store behavior, temporal rules,
   key evolution, sessions, or recovery plans.
-- Provider adapters, cryptographic libraries, protocol code, or key custody.
+- Provider adapters, cryptographic libraries, protocol code, key custody,
+  capability/availability declarations, or deterministic test-only helpers.
 - Simulation, benchmarking, adversarial evaluation, or public evidence claims.
 - Dependency, CI, release, or supply-chain configuration.
 
@@ -154,9 +180,12 @@ Expectations:
 ## Testing
 
 - Unit tests belong near the code; cross-crate behavior goes in `tests/`.
-- Tests must be deterministic and must not depend on the network, real clocks,
-  or randomness. Temporal behavior is tested with explicit time inputs,
-  including skew, rollback, and boundary cases where relevant.
+- Tests must be deterministic and must not depend on the network or real
+  clocks. Temporal behavior is tested with explicit time inputs, including
+  skew, rollback, and boundary cases where relevant. Known-answer and malformed
+  input tests use fixed vectors or feature-gated deterministic helpers; tests
+  that exercise OS randomness must assert relationships only (for example,
+  round-trip equality), never fixed secret values.
 - Do not weaken or delete tests to make a change pass; explain why an
   expectation changed.
 - Prefer table-driven cases for validation and transition matrices.

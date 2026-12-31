@@ -1,32 +1,44 @@
 # Threat Model
 
-- **Status:** initial working threat model (pre-alpha), not independently reviewed
-- **Last reviewed:** 2026-12-30
-- **Scope:** the PQC workspace as it exists in the foundation, plus threats that
-  the broader adaptive-orchestration scope must address in future design
+- **Status:** working threat model (pre-alpha), not independently reviewed
+- **Last reviewed:** 2026-12-31
+- **Scope:** the PQC workspace as it exists, including the vetted ML-KEM-768
+  provider adapter, plus threats that the broader adaptive-orchestration scope
+  must address in future design
 - **Related:** [architecture.md](architecture.md),
   [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md),
   [ADR-0008](adr/0008-temporal-coordination-as-public-input.md),
-  [ADR-0011](adr/0011-deterministic-orchestration-pipeline.md)
+  [ADR-0011](adr/0011-deterministic-orchestration-pipeline.md),
+  [ADR-0012](adr/0012-ml-kem-provider-integration.md),
+  [ADR-0013](adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md)
 
 ## Read this first
 
 PQC currently implements **metadata selection, a deterministic single-request
 orchestration pipeline producing metadata-only plans or explicit rejection
 reasons, a minimal deterministic temporal coordination layer (`pqc-time`),
-metadata-only key state, and deterministic selection/temporal/orchestration
-simulation with structured traces**. It does not orchestrate multi-step
-operations, manage sessions, encrypt, authenticate, sign, exchange keys,
-generate keys, or store secret material. Temporal evaluation covers explicit
-windows, epochs, schedules, grace periods, and fail-closed missing
+metadata-only key state, deterministic selection/temporal/orchestration
+simulation with structured traces, and a pinned RustCrypto ML-KEM-768 provider
+adapter (`pqc-pqc::ml_kem`) exposing real key-generation, public-key
+import/export, encapsulation, ciphertext validation, decapsulation, and
+opaque shared-secret types**. The planning layers remain metadata-only: they
+report declared operation capabilities and executable-operation declarations
+from available selected providers but never execute cryptographic operations.
+There is no multi-step orchestration execution, session engine, wire protocol,
+peer authentication, key custody boundary, durable secret store, hybrid
+combiner, or key derivation. Temporal evaluation covers explicit windows,
+epochs, schedules, grace periods, and fail-closed missing
 time/rollback/drift/schedule checks, not authenticated time or lifecycle/session
-deadlines. Provider availability and capabilities are explicit declarations,
-not live checks. Therefore:
+deadlines. Provider availability and operation capabilities are explicit
+declarations, not live checks or independent verification. Therefore:
 
 - There is **no runtime data-protection security claim** to evaluate yet.
+- Direct calls to the ML-KEM adapter handle secret key material and shared
+  secrets transiently, but the adapter is pre-alpha and not independently
+  audited. Callers must not use it to protect real data.
 - The threats below describe what a future adaptive cryptographic
-  orchestration system must address and what the foundation already does or
-  does not do about each one.
+  orchestration system must address and what the current code does or does not
+  do about each one.
 - "Foundation posture" entries are engineering measures, not proofs of
   security. Nothing here has been validated by an independent reviewer.
 - Threats marked future-facing cover the broader capability model from
@@ -34,8 +46,8 @@ not live checks. Therefore:
   orchestration, key evolution, temporal coordination, classical/PQC
   integration, policy, session lifecycle, compromise recovery, and evaluation.
 
-This threat model must be revised before any cryptographic operation, protocol,
-orchestration execution, persistent backend, or key-custody feature is added.
+This threat model must be revised before any protocol, orchestration execution,
+persistent backend, or key-custody feature is added.
 
 ## Assets
 
@@ -43,10 +55,10 @@ orchestration execution, persistent backend, or key-custody feature is added.
 | --- | --- | --- |
 | A1 | Confidentiality and integrity of protected application data | Future; no data protection exists today |
 | A2 | Authenticity of signatures and identities | Future; no signature operations exist today |
-| A3 | Secret keys, seeds, and shared secrets | Not handled by the current workspace; future custody boundary |
+| A3 | Secret keys, seeds, and shared secrets | Transiently handled by the direct ML-KEM-768 adapter in opaque, redacted, zeroizing types; no custody boundary, storage, or protocol use exists |
 | A4 | Key metadata, lifecycle state, and future evolution records | Implemented as non-secret `KeyRecord` data; versions/lineage future |
-| A5 | Policy configuration, security context, and orchestration plans | Trusted caller input today; plans proposed as non-secret metadata |
-| A6 | Provider catalog integrity and claims | Provider adapters will declare algorithm metadata and operations |
+| A5 | Policy configuration, security context, and orchestration plans | Trusted caller input today; plans are non-secret metadata with declared executable operations |
+| A6 | Provider catalog integrity and claims | Provider adapters declare algorithm metadata, availability, and operation capabilities; unverified by PQC |
 | A7 | Source code, dependencies, and build artifacts | Supply-chain integrity |
 | A8 | User trust and project reputation | Damaged by overstated security or quantum-resistance claims |
 | A9 | Temporal scheduling inputs and time-dependent decisions | Public, potentially inaccurate or attacker-influenced; never secret |
@@ -85,14 +97,18 @@ orchestration execution, persistent backend, or key-custody feature is added.
    ▼              ▼                  ▼                  ▼                 ▼
 [Provider      [Metadata state     [Proposed custody  [Proposed temporal [Proposed session
  adapter]       backend]            boundary]          inputs]            state]
- metadata       MemoryStateStore    opaque handles     caller/injected    non-secret
- unverified;    today; future       only; not          time; public,      metadata;
- operations     persistence         designed           not entropy        future
- future]
+ metadata,      MemoryStateStore    opaque handles     caller/injected    non-secret
+ availability,  today; future       only; not          time; public,      metadata;
+ and declared   persistence         designed           not entropy        future
+ operations     (metadata only)
+ unverified;
+ ML-KEM-768
+ adapter direct
+ calls only]
    │
    ▼
-[Third-party crypto library]
-(not yet selected or bundled)
+[Third-party crypto library: pinned RustCrypto ml-kem 0.3.3 + zeroize 1.9.2]
+(used only through pqc-pqc::ml_kem; not independently audited here)
 ```
 
 1. **Caller ↔ SDK/engine:** The caller supplies `SecurityContext`,
@@ -100,23 +116,35 @@ orchestration execution, persistent backend, or key-custody feature is added.
    capabilities), `Policy`, and in future explicit time, session intent, and
    compromise signals. The engine assumes these are chosen honestly and
    correctly; it does not validate their intent.
-2. **Engine ↔ provider adapter:** Descriptor metadata is a declaration by the
-   adapter. PQC does not inspect libraries, parameter sets, or implementations.
-3. **Engine ↔ state backend:** Key records are non-secret metadata, but may
+2. **Engine ↔ provider adapter:** Descriptor metadata, declared availability,
+   and declared operation capabilities are declarations by the adapter. PQC
+   does not inspect libraries, parameter sets, or implementations or verify
+   that declared operations are present or correct.
+3. **Caller ↔ ML-KEM adapter:** A caller that directly invokes
+   `pqc-pqc::ml_kem` passes public keys/ciphertexts and receives opaque secret
+   types. The caller owns those values and their lifetime; the adapter provides
+   type-level redaction and zeroization, not key custody, access control,
+   secure erasure guarantees, or protocol context binding.
+4. **Adapter ↔ provider library:** All ML-KEM primitive operations are
+   delegated to pinned `ml-kem 0.3.3`; randomness comes through its
+   `getrandom`/OS path and fallible APIs. Adapter errors do not include secret
+   values or caller data contents.
+5. **Engine ↔ state backend:** Key records are non-secret metadata, but may
    still be sensitive operationally (identifiers, algorithms, lifecycle,
    lineage). The in-memory store provides no access control or integrity
    protection.
-4. **Planning layers ↔ temporal inputs:** Time is public scheduling input
+6. **Planning layers ↔ temporal inputs:** Time is public scheduling input
    supplied across a boundary. It may be skewed, rolled back, or manipulated,
    and must never be treated as entropy or as proof of freshness.
-5. **Future cryptographic operation ↔ key custody:** Not designed. Secrets must
-   never become part of `pqc-state` metadata records or orchestration plans;
-   other layers see opaque handles only.
-6. **Source, dependencies, and evaluation tooling:** The build pipeline and
+7. **Cryptographic operation ↔ key custody:** Not designed. Secrets must never
+   become part of `pqc-state` metadata records, orchestration plans, simulator
+   traces, or evaluation reports; other layers see opaque handles only.
+8. **Source, dependencies, and evaluation tooling:** The build pipeline and
    third-party supply chain are trusted to the extent that contributors and
-   users trust this repository and GitHub Actions. Simulation, benchmark, and
-   adversarial results cross into decisions and documentation and can be
-   misread.
+   users trust this repository, GitHub Actions, and the pinned crates. PQC has
+   no so-called zero-dependency property for its provider adapter. Simulation,
+   benchmark, and adversarial results cross into decisions and documentation
+   and can be misread.
 
 ## Threats and current posture
 
@@ -132,17 +160,17 @@ Status labels:
 | --- | --- | --- | --- | --- |
 | T-01 | **Harvest now, decrypt later.** An adversary records traffic today and decrypts it once quantum computing or a cryptanalytic advance breaks classical key establishment. | Loss of long-term confidentiality | **Not addressed for real data** (no data protection exists). Policy vocabulary includes `PostQuantumRequired` and `HybridRequired`, and selection tests cover posture filtering. | Protocol and migration design must make PQC/hybrid policies meaningful and testable; no timeline claim is made. |
 | T-02 | **Algorithm downgrade or policy misconfiguration.** A peer, attacker, or buggy caller causes a weaker algorithm class to be used than intended. | Loss of confidentiality or authenticity | **Foundation measure (limited):** engine selects only `Active` entries allowed by the explicit posture, never falls back outside it, and is deterministic. The Sprint 1 orchestration pipeline additionally filters by caller-supported capabilities and minimum declared category, rejects unavailable providers and ineligible or deprecated configurations with explicit reasons, and ranks independently of catalog/provider order. No negotiation or orchestration execution exists, and a caller can deliberately choose `ClassicalOnly`. | Peer negotiation, multi-step plan binding, and downgrade resistance are future protocol/orchestration requirements; policy validation and defaults need review. |
-| T-03 | **Custom or flawed cryptography.** Contributors implement their own primitive, combiner, or KDF, or misuse a library. | Catastrophic loss of security, side channels | **Foundation measure:** no primitives exist; policy/documentation forbid custom cryptography ([ADR-0003](adr/0003-no-custom-cryptography.md)); `unsafe` is forbidden. | Provider evaluation, adapter review, vectors, fuzzing, and external audit before any operation ships. |
-| T-04 | **Supply-chain compromise.** A malicious or vulnerable dependency, GitHub Action, or tool compromises code or artifacts. | Backdoored builds, leaked secrets, weakened crypto | **Foundation measure:** zero third-party crates, committed `Cargo.lock`, `cargo-deny` policy, weekly Dependabot, read-only workflow token. **Gap:** Actions are referenced by tags, not commit SHAs, and `cargo-deny` only covers Rust crates. | Pin Actions by SHA; review and lock dependencies; require ADR for any new dependency; evaluate release signing if releases are ever produced. |
-| T-05 | **Memory-safety defects in unsafe code.** A buffer overflow or use-after-free leaks secrets or corrupts decisions. | Arbitrary compromise | **Foundation measure:** `unsafe_code = "forbid"` across the workspace; current code contains no `unsafe`. Future third-party crates may contain `unsafe` in their own crates. | Review dependencies for `unsafe` and soundness history; document exceptions. |
-| T-06 | **Exposure of secret keys or key material.** Secrets are logged, stored in metadata, placed in orchestration plans, serialized in errors, or retained in memory. | Total compromise of affected keys | **Foundation measure (design boundary):** `pqc-state` has no key-material fields; `KeyRecord` stores metadata only; no logging or serialization exists. | Key custody must be designed separately with zeroization, opaque handles, and explicit ownership rules before any secret is handled. Plans, sessions, and benchmark reports must also exclude secrets. |
-| T-07 | **Metadata tampering, rollback, or loss.** An attacker or bug alters key records, status, lineage, session state, or expiry; or data is lost. | Wrong lifecycle/session decisions, operational disruption | **Not addressed:** `MemoryStateStore` has no durability, authentication, access control, or concurrency control. Lifecycle transitions and immutable fields are validated in memory only. | Durable backend design with integrity, concurrency, backup, and authorization; conformance tests across stores and for future session/evolution records. |
-| T-08 | **Side-channel leakage.** Timing, cache, power, or error behavior leaks secrets or key properties through future implementations or protocol logic. | Key recovery | **Not addressed:** no cryptographic operations or protocol timing paths exist yet. | Constant-time and side-channel requirements must be part of provider evaluation and protocol review; PQC must not invent constant-time code. |
+| T-03 | **Custom or flawed cryptography.** Contributors implement their own primitive, combiner, or KDF, or misuse a library. | Catastrophic loss of security, side channels | **Foundation measure:** no custom primitives exist; policy/documentation forbid custom cryptography ([ADR-0003](adr/0003-no-custom-cryptography.md)); `unsafe` is forbidden in workspace crates. ML-KEM-768 primitives are delegated to pinned `ml-kem 0.3.3` through `pqc-pqc::ml_kem`, with official NIST ACVP vectors, negative tests, and documented provenance ([ADR-0012](adr/0012-ml-kem-provider-integration.md)). **Limit:** adapter misuse, API misuse, and provider defects remain possible; tests are conformance evidence only. | Independent adapter/provider review, side-channel review, fuzzing expansion, and external audit before any production/protocol claim. |
+| T-04 | **Supply-chain compromise.** A malicious or vulnerable dependency, GitHub Action, or tool compromises code or artifacts. | Backdoored builds, leaked secrets, weakened crypto | **Foundation measure:** pinned `ml-kem = 0.3.3` and `zeroize = 1.9.2` confined to `pqc-pqc`, committed `Cargo.lock`, `cargo-deny` policy, weekly Dependabot, read-only workflow token, MSRV check (Rust 1.87 per [ADR-0013](adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md)). A local `cargo-deny` run found `RUSTSEC-2026-0385` in transitive `ctutils` 0.4.2 and the lockfile now pins fixed `ctutils` 0.4.9. **Gap:** Actions are referenced by tags, not commit SHAs; `cargo-deny` only covers Rust crates; transitive dependencies require ongoing advisory review; advisory checks are point-in-time; no independent audit exists. | Pin Actions by SHA; review and lock dependencies; require ADR for any new dependency; refresh advisory/license review; evaluate release signing if releases are produced. |
+| T-05 | **Memory-safety defects in unsafe code.** A buffer overflow or use-after-free leaks secrets or corrupts decisions. | Arbitrary compromise | **Foundation measure:** `unsafe_code = "forbid"` across workspace crates; workspace code contains no `unsafe`. Third-party crates such as `getrandom`/OS bindings may contain platform code in their own crates; provider/adapter surfaces are not independently audited here. | Review dependencies for `unsafe` and soundness history; document exceptions. |
+| T-06 | **Exposure of secret keys or key material.** Secrets are logged, stored in metadata, placed in orchestration plans, serialized in errors, or retained in memory. | Total compromise of affected keys | **Foundation measure (partial):** `pqc-state` has no key-material fields; `KeyRecord` stores metadata only. `MlKem768DecapsulationKey` and `MlKem768SharedSecret` are opaque, non-`Clone`, redacted in `Debug`, expose no serialization, and zeroize on drop; temporary randomness/secret buffers are zeroized; errors/plans/traces contain no secret material. **Limits:** `expose_secret()` returns raw shared-secret bytes to the caller; memory locking, swap/core-dump protection, allocator copies, and key custody are not provided; no independent zeroization audit exists. | Key custody must be designed separately with explicit ownership, storage, and destruction rules before any secret-handling claim. Plans, sessions, logs, and benchmark reports must continue to exclude secrets. |
+| T-07 | **Metadata tampering, rollback, or loss.** An attacker or bug alters key records, status, lineage, session state, or expiry; or data is lost. | Wrong lifecycle/session decisions, operational disruption | **Not addressed:** `MemoryStateStore` has no durability, authentication, access control, or concurrency control. Lifecycle transitions and immutable fields are validated in memory only. Provider availability/capability metadata is also unverified and caller-supplied. | Durable backend design with integrity, concurrency, backup, and authorization; conformance tests across stores and for future session/evolution records; reviewed provider capability declarations. |
+| T-08 | **Side-channel leakage.** Timing, cache, power, or error behavior leaks secrets or key properties through future implementations or protocol logic. | Key recovery | **Partially delegated, not reviewed:** ML-KEM operations rely on the provider library's implementation; PQC adds no custom constant-time code. No timing/side-channel review, platform matrix, or fault analysis has been performed for the adapter or dependency at the pinned version. Typed errors avoid including secret values, but this is not a side-channel proof. | Constant-time and side-channel requirements must be part of provider evaluation and protocol review; commission timing/implementation review before any production/protocol claim; PQC must not invent constant-time code. |
 | T-09 | **Policy mistakes.** An integrator selects an inappropriate posture, uses a context incorrectly, or assumes the engine enforces more than it does. | Weaker protection than expected | **Foundation measure (limited):** selection and orchestration rules are deterministic and tested; no default policy is hidden; explanations label plans as metadata-only; documentation states policy is the caller's responsibility. | Policy validation, authoring guidance, richer versioned contexts, and example deployment profiles require future work. |
-| T-10 | **Commercial lock-in, telemetry, or remote control.** Core logic depends on a paid API, license check, remote policy fetch, or hosted service. | Loss of independence, privacy risk, availability coupling | **Foundation measure:** `pqc-core` has zero dependencies and no I/O; no network or telemetry exists; [ADR-0002](adr/0002-core-independence-from-commercial-platform.md) records the rule; CI checks `pqc-core` has no normal dependencies. | Any future optional integration must live in a separate opt-in crate or feature and must not be required by core. |
-| T-11 | **Misleading security claims.** Documentation, names, or tests imply audit, approval, quantum resistance, or production readiness that does not exist. | Users deploy unsafe software; reputational harm | **Foundation measure:** status warnings in README, crate docs, and ADRs; metadata is documented as unverified; tests assert behavior, not security. | Review all external-facing claims; do not add "secure", "quantum-resistant", "post-quantum secure", "audited", "production-ready", or certification language without evidence. |
-| T-12 | **Denial of service or resource exhaustion.** Future parsers, planners, schedulers, or protocol handlers process oversized or malicious inputs. | Availability loss | **Not addressed:** no protocol, scheduler, or untrusted input parser exists. Identifier constructors bound input length. | Fuzzing, size limits, bounded planning/scheduling, and resource limits as part of design. |
-| T-13 | **Randomness failure.** Future key generation or encapsulation uses weak, repeated, or predictable randomness. | Key compromise | **Not addressed:** current code uses no randomness. | Providers must source randomness from approved OS/library facilities through reviewed adapters; PQC must not implement an RNG or use time as an entropy source. |
+| T-10 | **Commercial lock-in, telemetry, or remote control.** Core logic depends on a paid API, license check, remote policy fetch, or hosted service. | Loss of independence, privacy risk, availability coupling | **Foundation measure:** `pqc-core` has zero dependencies and no I/O; no network or telemetry exists; [ADR-0002](adr/0002-core-independence-from-commercial-platform.md) records the rule; CI checks `pqc-core` has no normal dependencies. Provider crates are public crates.io dependencies with permissive licenses; no paid API, telemetry, or hosted service is used. | Any future optional integration must live in a separate opt-in crate or feature and must not be required by core. |
+| T-11 | **Misleading security claims.** Documentation, names, or tests imply audit, approval, quantum resistance, or production readiness that does not exist. | Users deploy unsafe software; reputational harm | **Foundation measure:** status warnings in README, crate docs, and ADRs; metadata is documented as unverified; passing NIST ACVP vectors are described as conformance tests only, not audit or production readiness; [ADR-0012](adr/0012-ml-kem-provider-integration.md) records limitations. | Review all external-facing claims; do not add "secure", "quantum-resistant", "post-quantum secure", "audited", "production-ready", or certification language without evidence. |
+| T-12 | **Denial of service or resource exhaustion.** Future parsers, planners, schedulers, or protocol handlers process oversized or malicious inputs. | Availability loss | **Partially addressed for the adapter surface:** key and ciphertext imports validate exact lengths and bounded sizes; malformed lengths return typed errors rather than allocating unbounded memory. No fuzzing campaign has run yet; no protocol or scheduler exists. | Fuzzing, size limits, bounded planning/scheduling, and resource limits as part of design. |
+| T-13 | **Randomness failure.** Key generation or encapsulation uses weak, repeated, or predictable randomness. | Key compromise | **Foundation measure (delegated):** ML-KEM key generation and encapsulation request randomness fallibly through the provider's `getrandom`/OS-backed path (`try_generate`); failures map to `MlKem768Error::RandomnessUnavailable`. PQC implements no RNG and never derives secrets from time. Deterministic seed/fixed-`m` helpers are non-default feature-gated test APIs. **Limit:** randomness quality depends on OS/provider implementation and has not been independently audited here; test helpers could be misused in a production build. | Keep deterministic helpers out of production builds; review OS/provider randomness and failure behavior; provider evaluation and independent review before any production claim. |
 | T-14 | **Metadata confidentiality.** Key identifiers, algorithm choices, lifecycle timestamps, session metadata, and plans can reveal operational information even without secret key material. | Reconnaissance, privacy | **Not addressed:** the in-memory store is unencrypted and unprotected. | Treat production metadata and plans as potentially sensitive in future storage and logging design. |
 | T-15 | **Time manipulation, skew, or rollback.** An attacker, misconfigured host, or drifting clock causes expiry, rotation, rekey, validity, or recovery windows to be evaluated incorrectly. | Stale keys or sessions accepted; premature deletion; failed recovery; policy bypass | **Partial foundation measure:** `pqc-time` fails closed on missing time, rollback relative to last accepted time, drift beyond caller-configured tolerance against an optional expected time, and out-of-schedule timestamps; rejected observations do not advance state. Temporal policy evaluation and simulation traces use validated contexts ([ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md)). | Remaining: time is still public and unauthenticated; callers must supply accurate expected timestamps/tolerances; cross-node disagreement and lifecycle/session enforcement need design at their gates. Public time is not an authentication oracle. |
 | T-16 | **Time used as secret entropy or freshness proof.** A timestamp, duration, or scheduling counter is used as a key, seed, nonce, IV, salt, or as unverified proof of freshness. | Predictable or reused secrets; replay | **Foundation measure:** no randomness, nonce, or secret generation exists; `pqc-time` performs no entropy derivation and ADR-0008/ADR-0010 and invariants forbid deriving secrets from time. | Provider randomness review (T-13); code review and tests must reject time-derived secret inputs when operations exist. Temporal context is not a freshness proof. |
@@ -150,16 +178,26 @@ Status labels:
 | T-18 | **Session lifecycle confusion and replay.** Expired, closed, failed, or stale sessions continue to be accepted; rekey or re-establishment is skipped; old messages are replayed. | Unauthorized access, data exposure, desynchronization | **Not addressed:** no session concept or protocol exists. | Session lifecycle design (PB-208) and adversarial tests (PB-601) must cover transitions, time boundaries, replay, and re-establishment semantics. |
 | T-19 | **Compromise propagation and recovery failure.** Compromised keys or sessions remain usable; recovery is declared complete prematurely; partial recovery leaves split-brain or orphaned state. | Continued attacker access after response | **Not addressed:** lifecycle has a `Compromised` status for metadata, but no session concept, revocation propagation, or recovery workflow exists. | Key evolution (PB-210), recovery design (PB-208), workflows (PB-405, PB-407, PB-507) must define containment, propagation, successor activation, and explicit limits. PQC cannot detect compromise by itself. |
 | T-20 | **Key evolution failure.** Wrong successor/version is used, lineage is lost, a key is retired before replacement data exists, or old data becomes unrecoverable. | Data loss, use of revoked keys, incorrect rotation | **Not addressed:** no versions, lineage, rotation automation, or re-protection planning exist. | Key evolution model (PB-210, PB-407) must validate version/lineage/purpose transitions and distinguish metadata retirement from cryptographic destruction. |
-| T-21 | **Classical/post-quantum integration gap or misuse.** Classical-only fallback occurs despite policy; a PQC or hybrid provider is missing, mismatched, or misconfigured; a hybrid construction is assembled ad hoc. | Weaker protection than intended; interoperability failure | **Not addressed for operations:** catalog metadata distinguishes classes and selection postures, and the orchestration pipeline selects hybrid only when a provider explicitly declares hybrid metadata and otherwise rejects or ranks the next allowed class deterministically. No provider operations, adapters, or combiners exist. | Provider evaluation (Phase 1) and adapter/conformance work (Phase 3) must cover classical and PQC classes equally; hybrid constructions only from published, reviewed designs. |
-| T-22 | **Quantum-resistance overclaim or capability misrepresentation.** Documentation or output implies that using PQC algorithms or hybrids guarantees quantum resistance or a security level. | Unsafe deployment, misplaced trust | **Foundation measure (rule):** docs state that algorithm names and NIST categories are unverified metadata and no quantum-resistance claim is made; ADR-0007 reinforces this. | Review all claims; state provider assumptions and validation scope; distinguish algorithm support from security evidence. |
-| T-23 | **Evaluation evidence misread or misused.** Simulation, benchmark, or adversarial results are presented as security proof, measured on unrepresentative setups, or leak secrets/operational data in reports. | Bad decisions, overclaiming, information leakage | **Not addressed:** simulation exists only for selection and is documented as non-security; no benchmark/adversarial program exists. | Evaluation design (PB-503, PB-607 to PB-609) must record scope, environment, limits, and separate functional, performance, and security evidence. |
+| T-21 | **Classical/post-quantum integration gap or misuse.** Classical-only fallback occurs despite policy; a PQC or hybrid provider is missing, mismatched, or misconfigured; a hybrid construction is assembled ad hoc. | Weaker protection than intended; interoperability failure | **Partial foundation measure:** catalog metadata distinguishes classes and selection postures; orchestration selects hybrid only when a provider explicitly declares hybrid metadata; unavailable providers are rejected by `Engine` and `Orchestrator`; plan/selection `executable_operations` derive only from the available selected provider's declaration, with metadata-only providers reporting none. A vetted ML-KEM-768 adapter exists for direct KEM operations. **Limits:** no classical providers, hybrid combiner, KDF, protocol, plan-to-operation binding, or peer negotiation exists; capability declarations remain unverified. | Provider evaluation and adapter/conformance work must cover classical and PQC classes equally; hybrid constructions only from published, reviewed designs; plan binding (PB-309) and protocol design remain gated. |
+| T-22 | **Quantum-resistance overclaim or capability misrepresentation.** Documentation or output implies that using PQC algorithms or hybrids guarantees quantum resistance or a security level, or declared operations imply runtime availability. | Unsafe deployment, misplaced trust | **Foundation measure (rule):** docs state that algorithm names, NIST categories, availability, and operation capabilities are unverified declarations and no quantum-resistance claim is made; ADR-0007 and ADR-0012 reinforce this; plans distinguish declared capabilities, provider availability, and executable-operation declarations. | Review all claims; state provider assumptions and validation scope; distinguish algorithm support from security evidence; verify provider behavior and runtime state outside declared metadata before execution claims. |
+| T-23 | **Evaluation evidence misread or misused.** Simulation, benchmark, or adversarial results are presented as security proof, measured on unrepresentative setups, or leak secrets/operational data in reports. | Bad decisions, overclaiming, information leakage | **Partial foundation measure:** selection/temporal/orchestration simulation remains metadata-only and is documented as non-security; NIST ACVP vector tests are documented as conformance evidence only; no benchmark/adversarial program exists. | Evaluation design (PB-503, PB-607 to PB-609) must record scope, environment, limits, and separate functional, performance, and security evidence. |
+| T-24 | **Misuse of test-only deterministic helpers or misrepresented provider capability declarations.** A downstream build enables `test-vectors` in production, uses fixed seeds/randomness as real entropy, or treats declared provider operations as verified runtime capabilities. | Key compromise from predictable randomness; planning or execution based on false capability/availability assumptions. | **Foundation measure:** deterministic ML-KEM helpers are behind the non-default `test-vectors` feature, explicitly documented as non-production, and default builds/tests exercise the random APIs; metadata-only providers declare no operations; unavailable providers are rejected before planning/selection; plan fields are explicitly declarations. **Limit:** Cargo features are additive and can be enabled downstream; capability declarations remain unverified and this is not runtime attestation. | Keep deterministic helpers out of production feature sets; document downstream feature guidance; review provider adapters and add runtime capability/operation binding before execution claims. |
 
 ## Assumptions
 
 - No production data is protected by this repository in its current state.
 - Callers choose policies and contexts honestly; PQC is not a policy oracle.
-- Provider adapters will accurately declare algorithm metadata. PQC can test
-  invariants over declarations but cannot verify external implementations.
+- Provider adapters will accurately declare algorithm metadata, availability,
+  and operation capabilities. PQC can test invariants over declarations but
+  cannot verify external implementations or runtime state.
+- The pinned provider library (`ml-kem 0.3.3`) and its transitive dependencies
+  implement the declared FIPS 203 operations faithfully and handle randomness,
+  encodings, and side-channel behavior as assumed. PQC's adapter and NIST ACVP
+  tests do not independently prove this.
+- Callers that directly use `pqc-pqc::ml_kem` handle decapsulation keys and
+  shared secrets responsibly, do not log or persist exposed secret bytes, do
+  not enable `test-vectors` for production builds, and do not treat KEM output
+  as a finished protocol key without an independently reviewed design.
 - The operating system, Rust toolchain, and CI provider are not compromised.
 - The in-memory store is used only in tests, examples, and ephemeral local
   prototypes.
@@ -176,6 +214,8 @@ Status labels:
 
 - Network protocol attacks against a protocol that does not exist yet.
 - Physical attacks, fault injection, and hardware side channels.
+- Memory remanence, swap/core-dump inspection, allocator copies, and formal
+  zeroization guarantees beyond the provider/type-level measures described.
 - HSM, TPM, and operating-system keystore integration (future custody design).
 - FIPS 140-3 validation, Common Criteria, or any formal certification.
 - Quantum resource estimation and cryptographic parameter selection.

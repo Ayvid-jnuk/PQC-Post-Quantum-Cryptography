@@ -1,7 +1,7 @@
 use pqc_core::{
     AlgorithmClass, AlgorithmDescriptor, AlgorithmFamily, PolicyPosture, SecurityContext,
 };
-use pqc_pqc::Provider;
+use pqc_pqc::{Provider, ProviderOperations};
 use pqc_time::TemporalContext;
 
 use crate::{EngineError, Policy, TemporalPolicy};
@@ -9,17 +9,28 @@ use crate::{EngineError, Policy, TemporalPolicy};
 /// A successful policy-driven algorithm selection.
 ///
 /// A selection is a metadata decision only. It does not imply that any
-/// cryptographic operation has been performed or that the selected algorithm
-/// is available at runtime.
+/// cryptographic operation has been performed or that the selected provider's
+/// cryptographic implementation is correct or secure. `executable_operations`
+/// is the selected available provider's declared operation set for the chosen
+/// algorithm; an empty set means no operation is claimed to be executable.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Selection {
     algorithm: AlgorithmDescriptor,
     posture: PolicyPosture,
+    executable_operations: ProviderOperations,
 }
 
 impl Selection {
-    const fn new(algorithm: AlgorithmDescriptor, posture: PolicyPosture) -> Self {
-        Self { algorithm, posture }
+    const fn new(
+        algorithm: AlgorithmDescriptor,
+        posture: PolicyPosture,
+        executable_operations: ProviderOperations,
+    ) -> Self {
+        Self {
+            algorithm,
+            posture,
+            executable_operations,
+        }
     }
 
     /// Returns the selected algorithm's declared descriptor.
@@ -30,6 +41,16 @@ impl Selection {
     /// Returns the posture under which the algorithm was selected.
     pub const fn posture(&self) -> PolicyPosture {
         self.posture
+    }
+
+    /// Returns the operations declared by the selected available provider for
+    /// the selected algorithm.
+    ///
+    /// Metadata-only providers declare no operations, so this set is empty. A
+    /// non-empty set is still an adapter declaration, not runtime verification
+    /// that an operation will succeed or is secure.
+    pub const fn executable_operations(&self) -> ProviderOperations {
+        self.executable_operations
     }
 }
 
@@ -99,9 +120,10 @@ impl<P: Provider, S> Engine<P, S> {
     ///
     /// # Errors
     ///
-    /// Returns [`EngineError::NoEligibleAlgorithm`] if the catalog contains no
-    /// `Active` descriptor for `family` whose class is permitted by the
-    /// posture produced by `policy`.
+    /// Returns [`EngineError::ProviderUnavailable`] if the provider declared
+    /// itself unavailable, or [`EngineError::NoEligibleAlgorithm`] if the
+    /// catalog contains no `Active` descriptor for `family` whose class is
+    /// permitted by the posture produced by `policy`.
     pub fn select_algorithm(
         &self,
         family: AlgorithmFamily,
@@ -109,8 +131,9 @@ impl<P: Provider, S> Engine<P, S> {
         policy: &dyn Policy,
     ) -> Result<Selection, EngineError> {
         let posture = policy.posture(context, family);
-        let algorithm = select_from_provider(&self.provider, family, posture)?;
-        Ok(Selection::new(algorithm, posture))
+        let (algorithm, executable_operations) =
+            select_from_provider(&self.provider, family, posture)?;
+        Ok(Selection::new(algorithm, posture, executable_operations))
     }
 
     /// Selects one eligible algorithm using a temporal policy.
@@ -127,9 +150,10 @@ impl<P: Provider, S> Engine<P, S> {
     ///
     /// # Errors
     ///
-    /// Returns [`EngineError::NoEligibleAlgorithm`] if the catalog contains no
-    /// `Active` descriptor for `family` whose class is permitted by the
-    /// posture produced by `policy`.
+    /// Returns [`EngineError::ProviderUnavailable`] if the provider declared
+    /// itself unavailable, or [`EngineError::NoEligibleAlgorithm`] if the
+    /// catalog contains no `Active` descriptor for `family` whose class is
+    /// permitted by the posture produced by `policy`.
     pub fn select_algorithm_at(
         &self,
         family: AlgorithmFamily,
@@ -138,8 +162,9 @@ impl<P: Provider, S> Engine<P, S> {
         policy: &dyn TemporalPolicy,
     ) -> Result<Selection, EngineError> {
         let posture = policy.posture(context, family, temporal);
-        let algorithm = select_from_provider(&self.provider, family, posture)?;
-        Ok(Selection::new(algorithm, posture))
+        let (algorithm, executable_operations) =
+            select_from_provider(&self.provider, family, posture)?;
+        Ok(Selection::new(algorithm, posture, executable_operations))
     }
 }
 
@@ -147,7 +172,13 @@ fn select_from_provider<P: Provider>(
     provider: &P,
     family: AlgorithmFamily,
     posture: PolicyPosture,
-) -> Result<AlgorithmDescriptor, EngineError> {
+) -> Result<(AlgorithmDescriptor, ProviderOperations), EngineError> {
+    if !provider.availability().is_available() {
+        return Err(EngineError::ProviderUnavailable {
+            provider_id: provider.provider_id().to_owned(),
+        });
+    }
+
     let mut candidates: Vec<&AlgorithmDescriptor> = provider
         .descriptors()
         .iter()
@@ -165,11 +196,13 @@ fn select_from_provider<P: Provider>(
             .then_with(|| left.id().cmp(right.id()))
     });
 
-    candidates
+    let algorithm = candidates
         .first()
         .copied()
         .cloned()
-        .ok_or(EngineError::NoEligibleAlgorithm { family, posture })
+        .ok_or(EngineError::NoEligibleAlgorithm { family, posture })?;
+    let executable_operations = provider.operation_capabilities(algorithm.id());
+    Ok((algorithm, executable_operations))
 }
 
 const fn class_rank(posture: PolicyPosture, class: AlgorithmClass) -> u8 {

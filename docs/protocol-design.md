@@ -1,18 +1,21 @@
 # Protocol Design: Pre-Design Constraints
 
 - **Status:** pre-design; no protocol is specified, selected, or implemented
-- **Last reviewed:** 2026-12-30
+- **Last reviewed:** 2026-12-31
 - **Related:** [architecture.md](architecture.md),
   [threat-model.md](threat-model.md),
   [ADR-0004](adr/0004-defer-protocol-implementation.md),
   [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md),
-  [ADR-0008](adr/0008-temporal-coordination-as-public-input.md)
+  [ADR-0008](adr/0008-temporal-coordination-as-public-input.md),
+  [ADR-0012](adr/0012-ml-kem-provider-integration.md)
 
 ## Purpose and status
 
 The project brief requires documentation of protocol design. At this stage,
-PQC has **no protocol design**. The initial foundation intentionally implements
-only metadata selection and metadata state.
+PQC has **no protocol design**. The current foundation implements metadata
+selection, metadata state, deterministic temporal coordination, a
+metadata-only single-request orchestration pipeline, and a direct ML-KEM-768
+provider adapter; it has no protocol, session engine, or key custody.
 
 Protocols are one component of a broader vision: adaptive cryptographic
 orchestration across classical and post-quantum cryptography, with state and
@@ -32,9 +35,12 @@ evaluation, not endorsements or commitments.
 Implementing an encryption or key-exchange protocol before the surrounding
 work is done would create avoidable risk:
 
-1. **Provider reality is unknown.** No cryptographic library has been evaluated
-   or adopted. Operation boundaries depend on library APIs, error semantics,
-   secret handling, and platform support.
+1. **Provider reality is mostly unknown.** One ML-KEM-768 adapter is backed by
+   pinned `ml-kem = 0.3.3` ([ADR-0012](adr/0012-ml-kem-provider-integration.md)),
+   but broader provider evaluation is incomplete and no classical, signature,
+   hybrid, or protocol provider set has been selected. Operation boundaries
+   depend on library APIs, error semantics, secret handling, and platform
+   support.
 2. **Threat model is initial.** Assets, trust boundaries, and failure modes for
    real deployments have not been reviewed by independent experts.
 3. **Policy model is minimal.** The current `SecurityContext` and

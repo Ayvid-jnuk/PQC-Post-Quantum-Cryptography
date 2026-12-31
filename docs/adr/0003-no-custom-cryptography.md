@@ -1,8 +1,14 @@
 # ADR-0003: No custom cryptography; vetted providers only
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by [ADR-0012](0012-ml-kem-provider-integration.md))
 - **Date:** 2026-12-30
 - **Deciders:** PQC maintainers (initial baseline)
+
+> **Amendment (2026-12-31):** ADR-0012 adopts pinned `ml-kem = 0.3.3` and
+> `zeroize = 1.9.2` exclusively behind the `pqc-pqc::ml_kem` provider adapter.
+> Statements below that the workspace has no third-party dependencies describe
+> the original baseline; the no-custom-cryptography, no-invented-construction,
+> and no-`unsafe` rules remain in force. `pqc-core` remains dependency-free.
 
 ## Context
 
@@ -28,10 +34,12 @@ failure semantics.
    to maintained, established libraries behind `pqc-pqc` adapters. Selection
    becomes an ADR after evaluating the checklist in
    [references.md](../references.md).
-4. **No cryptographic dependencies today.** The initial foundation has zero
-   third-party dependencies. Availability of a crate is not adoption; adoption
-   requires an ADR, license review, `cargo-deny` pass, license allowlist update,
-   and maintenance/audit evaluation.
+4. **Dependency discipline.** The initial foundation had zero third-party
+   dependencies. Under the ADR-0012 amendment, only pinned `ml-kem = 0.3.3` and
+   `zeroize = 1.9.2` (plus their locked transitive crates) are approved,
+   confined to `pqc-pqc`. Availability of a crate is not adoption; adoption
+   requires an ADR, license review, `cargo-deny` pass, license allowlist
+   update, and maintenance/audit evaluation.
 5. **No `unsafe` in PQC code.** The workspace forbids `unsafe`. Native/FFI
    providers may only be used through well-reviewed wrappers, with the FFI and
    build surface assessed explicitly.
@@ -54,7 +62,9 @@ failure semantics.
 - Provider gaps may force changes to adapter design or scope.
 - PQC inherits the maintenance and security posture of chosen providers; if a
   provider is unmaintained or flawed, migration work is required.
-- No cryptographic functionality exists until Phase 3 at the earliest.
+- Beyond the direct ML-KEM-768 provider adapter added under ADR-0012, no
+  protocol, orchestration execution, custody, or broader cryptographic
+  functionality exists; those remain gated by later phases and review.
 
 ## Alternatives considered
 

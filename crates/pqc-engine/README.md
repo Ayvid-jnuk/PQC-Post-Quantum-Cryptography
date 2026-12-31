@@ -15,25 +15,35 @@ Policy evaluation and orchestration planning boundary for PQC.
 - `Engine::select_algorithm_at`: temporal counterpart of `select_algorithm`;
   it uses the same filtering and ranking with a posture produced by a
   `TemporalPolicy`.
-- `Selection`: the selected descriptor plus the posture that produced it.
+- `Selection`: the selected descriptor, the posture that produced it, and
+  `executable_operations` declared by the selected available provider.
 - `Orchestrator`: deterministic single-request orchestration pipeline over
   explicit provider descriptors, producing `ExecutionPlan`s or
   `OrchestrationError::NoEligibleConfiguration` with typed `RejectionReason`s.
 - `PolicyDecision`, `ExecutionPlan`, and `RejectionReason`: effective policy
-  decision, selected configuration/provider/explanation, and explicit rejection
-  reasons.
+  decision, selected configuration/provider/declared executable operations and
+  explanation, and explicit rejection reasons.
 
 ## Orchestration pipeline
 
 `Orchestrator::plan(&CryptographicRequest)` discovers provider capabilities in
-canonical order, rejects duplicate provider identifiers, ignores unavailable
-providers, and keeps only `Active` descriptors matching family, posture,
-caller-supported capabilities, and any minimum declared category. Eligible
-configurations are ranked by posture class rank, descending declared category,
-ascending algorithm identifier, then ascending provider identifier. The plan
-records the original request, selected descriptor, provider identifier, policy
-decision, and a metadata-only explanation. The pipeline performs no
-cryptographic operation and does not establish cryptographic security.
+canonical order, rejects duplicate provider identifiers, records unavailable
+providers as `ProviderUnavailable` rejections, and keeps only `Active`
+descriptors matching family, posture, caller-supported capabilities, and any
+minimum declared category. Eligible configurations are ranked by posture class
+rank, descending declared category, ascending algorithm identifier, then
+ascending provider identifier. The plan records the original request, selected
+descriptor, provider identifier, policy decision, declared
+`executable_operations` for the selected algorithm, and a metadata-only
+explanation. `Engine::select_algorithm` and `select_algorithm_at` reject an
+unavailable provider with `EngineError::ProviderUnavailable` and expose the
+selected provider's declared operations on `Selection`.
+
+Declared capabilities, provider availability, and executable-operation
+declarations are distinct: metadata-only providers report no executable
+operations, and a non-empty set is an adapter declaration rather than a runtime
+guarantee. The engine contains no algorithm-specific code, performs no
+cryptographic operation, and does not establish cryptographic security.
 
 ## Selection contract
 
@@ -65,7 +75,8 @@ explicit temporal inputs, lifecycle, and session intent remains proposed
 (PB-207, PB-307). If that responsibility grows too broad, a later ADR may split
 it into an orchestrator crate.
 
-Selection and the pipeline remain metadata planning only. The engine does not implement
-cryptography, execute protocol operations, negotiate with peers, manage
-sessions, read clocks, verify provider claims, or handle secrets. Time enters
-only through `pqc-time` as an explicit input, never as entropy.
+Selection and the pipeline remain metadata planning only. The engine does not
+implement cryptography, execute provider operations, bind plans to execution,
+execute protocol operations, negotiate with peers, manage sessions, read
+clocks, verify provider claims, or handle secrets. Time enters only through
+`pqc-time` as an explicit input, never as entropy.

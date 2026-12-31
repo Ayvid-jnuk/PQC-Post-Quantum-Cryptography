@@ -6,14 +6,15 @@ classical and post-quantum cryptography.**
 > **Project status: pre-alpha engineering foundation.**
 > This repository establishes crate boundaries, domain types, deterministic
 > algorithm selection, a deterministic single-request orchestration pipeline
-> with explicit plans and rejection reasons, deterministic temporal
-> coordination (`pqc-time`), a metadata-only key state model, temporal,
-> orchestration, and static simulation traces, tests, CI, and design
-> documentation. It does **not** implement cryptographic
-> primitives, key operations, or encryption protocols, has not been
-> independently audited, and **must not be used to protect real data**. Nothing
-> here is a claim of cryptographic security, quantum resistance, or production
-> readiness.
+> with explicit plans, declared executable operations, and rejection reasons,
+> deterministic temporal coordination (`pqc-time`), a metadata-only key state
+> model, temporal, orchestration, and static simulation traces, a pinned
+> RustCrypto ML-KEM-768 provider adapter with opaque secret types and NIST ACVP
+> conformance tests, CI, and design documentation. It does **not** implement
+> cryptographic primitives itself or any encryption, authentication, or
+> communication protocol, has not been independently audited, and **must not be
+> used to protect real data**. Nothing here is a claim of cryptographic
+> security, quantum resistance, or production readiness.
 
 ## Overview
 
@@ -41,44 +42,49 @@ combiners, random number generators, or security guarantees, and its core
 remains independent of any paid API, commercial control plane, or hosted
 platform.
 
-Today, the first engineering layer exists: **metadata, policy evaluation,
+Today, the engineering layer includes **metadata, policy evaluation,
 deterministic selection, a deterministic orchestration pipeline over explicit
 provider descriptors, deterministic temporal coordination and validation,
-metadata-only key state, and a deterministic scenario runner with structured
-traces**. Sprint 1 adds an executable temporal adaptive orchestration
-demonstration and a cryptographic orchestration pipeline demonstration in which
-caller requests, provider availability, algorithm status, and policy eligibility
-produce explainable plans or explicit rejection reasons. No encryption,
-decryption, key generation, signing, key exchange, or wire protocol is
-implemented. The broader capabilities are designed in the roadmap and backlog,
-not built.
+metadata-only key state, a deterministic scenario runner with structured
+traces, and a direct ML-KEM-768 key-encapsulation provider adapter**
+([ADR-0012](docs/adr/0012-ml-kem-provider-integration.md)). The orchestration
+pipeline distinguishes declared provider capabilities, declared availability,
+and the executable operations reported for an available selected provider; it
+still produces metadata-only plans and never executes cryptography. The
+ML-KEM-768 adapter delegates FIPS 203 key generation, encapsulation, and
+decapsulation to pinned `ml-kem = 0.3.3`, with no protocol, key custody, key
+storage, hybrid combiner, or key derivation. Signing, classical adapters,
+sessions, and wire protocols are not implemented. The broader capabilities are
+designed in the roadmap and backlog, not built.
 
 ## What exists today
 
 | Available in this foundation | Not yet available |
 | --- | --- |
-| Validated algorithm identifiers and declared metadata types for classical, post-quantum, and hybrid classes | Cryptographic primitives or protocol implementations |
-| Provider catalog boundary (`pqc-pqc`) for future vetted classical and post-quantum adapters | Provider adapters, operation contracts, or cryptographic dependencies |
-| `Policy` trait and deterministic posture-based selection; `Orchestrator` plans with explicit provider discovery and rejection reasons | Multi-step orchestration planning, peer negotiation, hybrid combiners, wire format |
-| Metadata-only key records, lifecycle statuses, and an in-memory reference store | Key versions/lineage, rotation automation, durable storage, key custody, secret storage |
+| Validated algorithm identifiers and declared metadata types for classical, post-quantum, and hybrid classes | Custom cryptographic primitives or communication protocol implementations |
+| Provider catalog boundary (`pqc-pqc`), generic operation-capability declarations, and a direct ML-KEM-768 adapter delegating FIPS 203 operations to pinned `ml-kem = 0.3.3` | Classical/signature adapters, hybrid combiners, KEM protocols, key derivation, peer identity, wire formats |
+| `Policy` trait and deterministic posture-based selection; `Orchestrator` plans with explicit provider discovery, availability checks, declared executable operations, and rejection reasons | Multi-step orchestration planning, operation execution by the engine, peer negotiation |
+| Opaque, redacted, zeroizing ML-KEM-768 key and shared-secret types; public-key/ciphertext validation; NIST ACVP conformance vectors | Key custody, key storage/serialization, rotation automation, direct `pqc-core` cryptographic types |
+| Metadata-only key records, lifecycle statuses, and an in-memory reference store | Key versions/lineage, durable storage, secret storage |
 | Deterministic clock-free `pqc-time` windows, epochs, schedules, grace periods, and fail-closed missing-time/drift/rollback validation | Lifecycle cryptoperiods, session/key deadline consumers, authenticated time, cross-node time agreement |
 | Deterministic simulation harness for static, temporal, and orchestration-pipeline scenarios with structured traces | Lifecycle, session, recovery, and expanded adversarial scenario suites |
 | Test fixtures, formatting, linting, docs, CI, and supply-chain policy | Benchmarking harness, independent audit, certification, production readiness |
 
-Algorithm names such as `ml-kem-768`, `x25519`, or `aes-256-gcm` appear only as
-identifier examples in tests, examples, and documentation unless a reviewed
-adapter exists. Their presence is not an implementation, endorsement, or
-assurance claim. In particular, supporting post-quantum algorithms is **not** a
-claim of quantum resistance.
+Algorithm names such as `x25519` or `aes-256-gcm` appear only as identifier
+examples in tests, examples, and documentation unless an adapter exists.
+`ml-kem-768` has a pinned provider adapter in `pqc-pqc::ml_kem`, but passing
+vectors and tests are functional conformance evidence only, not an audit or
+assurance claim. Supporting post-quantum algorithms is **not** a claim of
+quantum resistance.
 
 ## Capability status
 
 | Capability | Implemented today | Planned direction |
 | --- | --- | --- |
-| Adaptive orchestration | Single-family policy selection; deterministic single-request orchestration pipeline producing metadata-only `ExecutionPlan`s or explicit rejection reasons (`pqc-engine`) | Multi-step orchestration plans spanning policy, context, time, state, lifecycle, and session intent; execution coordination over approved protocols and custody |
+| Adaptive orchestration | Single-family policy selection; deterministic single-request orchestration pipeline producing metadata-only `ExecutionPlan`s or explicit rejection reasons (`pqc-engine`), with declared executable operations derived only from the selected available provider | Multi-step orchestration plans spanning policy, context, time, state, lifecycle, and session intent; operation execution and plan binding; peer negotiation |
 | State and key evolution | `KeyRecord`, `KeyStatus`, state machine, `StateStore`, in-memory reference store | Versions/lineage, rotation/retirement/revocation/compromise workflows, durable backends, separate custody boundary |
 | Temporal coordination | `pqc-time` windows, epochs, schedules, grace periods, and fail-closed clock validation; `TemporalPolicy` / `select_algorithm_at` in `pqc-engine`; temporal simulation traces in `pqc-sim` (ADR-0008, ADR-0010) | Lifecycle cryptoperiods, session/key deadlines, authenticated time, cross-node assumptions |
-| Classical and post-quantum integration | Catalog metadata accepts `Classical`, `PostQuantum`, and `Hybrid` classes | Evaluated provider adapters for classical symmetric/asymmetric, KDF, and PQC operations; approved hybrid constructions |
+| Classical and post-quantum integration | Catalog metadata accepts `Classical`, `PostQuantum`, and `Hybrid` classes; generic provider operation-capability declarations; pinned RustCrypto ML-KEM-768 adapter with key generation, encapsulation-key import/export, encapsulation, decapsulation, validation, and NIST ACVP conformance tests | Evaluated provider adapters for classical symmetric/asymmetric, KDF, signatures, and other PQC operations; approved hybrid constructions; protocol integration |
 | Algorithm agility and policy | Explicit postures (including `HybridPreferred` over declared metadata), deterministic ranking, `Active`-only selection, availability/capability/category checks, explicit rejection reasons, no silent fallback | Versioned policy inputs, validation, migration/deprecation planning, authoring guidance |
 | Session lifecycle and recovery | None | Session state machine, recovery planning, operator/caller-supplied compromise signals, containment and re-establishment workflows |
 | Simulation, benchmarking, adversarial evaluation | Deterministic, offline selection, temporal, and orchestration-pipeline simulator (`pqc-sim`) with structured traces and fixtures (`pqc-testkit`) | Lifecycle/session/recovery what-if simulation, reproducible benchmarking (`pqc-bench` candidate), adversarial evaluation corpus, independent review |
@@ -118,11 +124,11 @@ flowchart TD
 | Crate | Responsibility today | Dependencies |
 | --- | --- | --- |
 | [`pqc-core`](crates/pqc-core/README.md) | Dependency-free domain vocabulary: algorithm IDs/classes/families, metadata, security context, policy postures, cryptographic requests, errors; future home of additive session and evolution vocabulary | **none** |
-| [`pqc-pqc`](crates/pqc-pqc/README.md) | Current provider boundary and catalog for all algorithm classes (classical, post-quantum, hybrid, symmetric), with explicit availability and provider descriptors; name is historical — a provider-neutral rename/split is proposed before adapters are added | `pqc-core` |
+| [`pqc-pqc`](crates/pqc-pqc/README.md) | Current provider boundary and catalog for all algorithm classes, with explicit availability, operation-capability declarations, and the pinned ML-KEM-768 adapter (`pqc-pqc::ml_kem`); name is historical — a provider-neutral rename/split remains proposed | `pqc-core`, pinned `ml-kem = 0.3.3`, `zeroize = 1.9.2` |
 | [`pqc-state`](crates/pqc-state/README.md) | Metadata-only key records, lifecycle rules, state store contract, in-memory reference store; never secrets | `pqc-core` |
 | [`pqc-time`](crates/pqc-time/README.md) | Deterministic, clock-free temporal coordination: explicit timestamps, windows, epochs, schedules, grace periods, fail-closed validation | `pqc-core` |
-| [`pqc-engine`](crates/pqc-engine/README.md) | Policy evaluation, temporal policy evaluation, deterministic selection, and the deterministic single-request orchestration pipeline with plans and rejection reasons | `pqc-core`, `pqc-pqc`, `pqc-state`, `pqc-time` |
-| [`pqc-sdk`](crates/pqc-sdk/README.md) | Public facade and common prelude; no added logic | core, pqc, state, time, engine |
+| [`pqc-engine`](crates/pqc-engine/README.md) | Policy evaluation, temporal policy evaluation, deterministic selection, and the deterministic single-request orchestration pipeline with plans, declared executable operations, availability rejection, and rejection reasons; contains no algorithm-specific code | `pqc-core`, `pqc-pqc`, `pqc-state`, `pqc-time` |
+| [`pqc-sdk`](crates/pqc-sdk/README.md) | Public facade and common prelude for workspace types (including the ML-KEM-768 adapter and capability vocabulary); no added logic | core, pqc, state, time, engine |
 | [`pqc-sim`](crates/pqc-sim/README.md) | Deterministic, offline static, temporal, and orchestration-pipeline scenario runner with structured traces; expands toward lifecycle, session, recovery, and adversarial what-if scenarios | `pqc-core`, `pqc-pqc`, `pqc-time`, `pqc-engine` |
 | [`pqc-testkit`](crates/pqc-testkit/README.md) | Test provider and descriptor fixtures; test/example use only | `pqc-core`, `pqc-pqc` |
 
@@ -153,23 +159,28 @@ the target architecture in detail.
 A `Policy` receives a caller-supplied `SecurityContext` and an `AlgorithmFamily`
 and returns a `PolicyPosture`. The engine keeps only `Active` descriptors for
 that family whose class is allowed by the posture, ranks them deterministically,
-and returns the best match or `NoEligibleAlgorithm`. For `PostQuantumPreferred`
-the order is `PostQuantum` > `Hybrid` > `Classical`; for `HybridPreferred` it
-is `Hybrid` > `PostQuantum` > `Classical` over declared metadata only. Both
-then rank by higher declared NIST category and ascending algorithm identifier. A
-`TemporalPolicy` can make the
-posture depend on an `pqc-time`-validated `TemporalContext` (timestamp and
-epoch); missing time, rollback, excess drift, and out-of-schedule timestamps
-fail closed before policy evaluation. This is **metadata planning for one
-step**, not a protocol, an orchestration plan, a security proof, or a
-negotiation strategy.
+and returns the best match or `NoEligibleAlgorithm`; an unavailable provider is
+rejected with `ProviderUnavailable` before selection. For
+`PostQuantumPreferred` the order is `PostQuantum` > `Hybrid` > `Classical`; for
+`HybridPreferred` it is `Hybrid` > `PostQuantum` > `Classical` over declared
+metadata only. Both then rank by higher declared NIST category and ascending
+algorithm identifier. A `TemporalPolicy` can make the posture depend on an
+`pqc-time`-validated `TemporalContext` (timestamp and epoch); missing time,
+rollback, excess drift, and out-of-schedule timestamps fail closed before policy
+evaluation. Selections and orchestration plans also expose
+`executable_operations`: the operation names declared by the selected available
+provider for the selected algorithm, or none for metadata-only providers. This
+is **metadata planning for one step**, not a protocol, an operation execution,
+a security proof, or a negotiation strategy.
 
 ## Security principles
 
 1. **No custom cryptography.** PQC will never implement its own primitives,
-   hybrid combiners, KDFs, or random number generators. All future cryptographic
-   operations must be delegated to maintained, established libraries behind
-   reviewed adapters ([ADR-0003](docs/adr/0003-no-custom-cryptography.md)).
+   hybrid combiners, KDFs, or random number generators. All cryptographic
+   operations are delegated to maintained, established libraries behind
+   reviewed adapters. The current ML-KEM-768 adapter delegates to pinned
+   `ml-kem = 0.3.3` ([ADR-0003](docs/adr/0003-no-custom-cryptography.md),
+   [ADR-0012](docs/adr/0012-ml-kem-provider-integration.md)).
 2. **No invented guarantees, no quantum-resistance claims.** The project
    documents what is implemented and what is not. Metadata, tests, simulations,
    benchmarks, and policy decisions are not security assurances. Declared NIST
@@ -192,13 +203,20 @@ negotiation strategy.
    ([ADR-0006](docs/adr/0006-state-crate-is-metadata-only.md)).
 7. **Memory safety by default.** `unsafe_code` is forbidden across the
    workspace.
-8. **Review before protocol and execution.** No protocol, cryptographic
-   operation, custody code, or execution path is implemented before design
-   review, provider evaluation, test vectors, and accepted ADRs
-   ([ADR-0004](docs/adr/0004-defer-protocol-implementation.md)).
-9. **Boring, visible supply chain.** The workspace currently has zero
-   third-party dependencies. Future dependencies must be justified, locked, and
-   checked by `cargo-deny` policy.
+8. **Review before protocol and broader execution.** The direct ML-KEM-768
+   adapter is implemented under [ADR-0012](docs/adr/0012-ml-kem-provider-integration.md);
+   no protocol, session engine, key custody, or orchestration execution path is
+   implemented before design review, provider evaluation, test vectors, and
+   accepted ADRs ([ADR-0004](docs/adr/0004-defer-protocol-implementation.md)).
+   Planning layers still report declarations only and perform no cryptographic
+   operation.
+9. **Boring, visible supply chain.** Third-party dependencies are confined to
+   `pqc-pqc` and pinned in `Cargo.lock` (`ml-kem = 0.3.3`, `zeroize = 1.9.2`,
+   and their transitive crates). Dependencies must be justified by ADR, locked,
+   and checked by the `cargo-deny` policy. A local supply-chain check found and
+   resolved a transitive constant-time utility advisory (`ctutils`), which is
+   why the workspace MSRV is Rust 1.87
+   ([ADR-0013](docs/adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md)).
 
 The threat model and enforceable invariants are in
 [docs/threat-model.md](docs/threat-model.md) and
@@ -206,8 +224,12 @@ The threat model and enforceable invariants are in
 
 ## Getting started
 
-Prerequisites: Rust **1.85 or newer** (edition 2024). The workspace currently
-uses no third-party crates, so builds do not require downloading dependencies.
+Prerequisites: Rust **1.87 or newer** (edition 2024). The pinned provider
+crates are ordinary crates.io dependencies locked in `Cargo.lock`; the first
+build fetches them (use `--offline` after dependencies are cached). The
+minimum Rust version was raised from 1.85 to 1.87 for a security-patched
+transitive dependency in
+[ADR-0013](docs/adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md).
 
 ```sh
 # Build all crates
@@ -235,11 +257,17 @@ cargo run -p pqc-sdk --example orchestration_pipeline --locked
 
 # Run the reproducible orchestration simulation trace example
 cargo run -p pqc-sdk --example orchestration_simulation --locked
+
+# Run the ML-KEM-768 provider adapter and capability-distinction example
+cargo run -p pqc-sdk --example ml_kem_provider --locked
 ```
 
-The examples use `pqc-testkit` fixtures and print metadata plans, explicit
-rejection reasons, and structured traces only. They perform no cryptographic
-operations and do not demonstrate sessions or protocol execution.
+The metadata-selection, temporal, and orchestration examples use `pqc-testkit`
+fixtures and print metadata plans, explicit rejection reasons, and structured
+traces only; they perform no cryptographic operations. The `ml_kem_provider`
+example invokes the real ML-KEM-768 adapter directly to demonstrate a round
+trip and unavailable-provider failure, but does not print shared secrets and
+does not implement a protocol, peer authentication, or session handling.
 
 ## Repository layout
 
@@ -286,7 +314,7 @@ operations and do not demonstrate sessions or protocol execution.
 | [References](docs/references.md) | Standards, research, and candidate implementation ecosystems across classical and post-quantum cryptography |
 | [Roadmap](docs/roadmap.md) | Phase-level direction, capability coverage, and exit criteria |
 | [Product backlog](docs/product-backlog.md) | Phased work items with explicit acceptance criteria, including proposed components |
-| [Architecture decisions](docs/adr/README.md) | Accepted decisions, including the scope reassessment (ADR-0007 to ADR-0009), deterministic temporal coordination (ADR-0010), and the deterministic orchestration pipeline (ADR-0011) |
+| [Architecture decisions](docs/adr/README.md) | Accepted decisions, including the scope reassessment (ADR-0007 to ADR-0009), deterministic temporal coordination (ADR-0010), the deterministic orchestration pipeline (ADR-0011), the vetted ML-KEM-768 provider integration and operation-capability model (ADR-0012), and the Rust 1.87 MSRV decision for security-patched dependencies (ADR-0013) |
 
 ## Roadmap summary
 
@@ -296,12 +324,17 @@ operations and do not demonstrate sessions or protocol execution.
   orchestration slice (`pqc-time`, temporal policy evaluation, temporal
   simulation traces, and example) plus the Sprint 1 cryptographic orchestration
   pipeline (request vocabulary, explicit provider descriptors/availability,
-  deterministic plans/rejections, simulation traces, and examples). Hosted CI
+  deterministic plans/rejections, simulation traces, and examples), plus the
+  Sprint 2 cross-phase ML-KEM-768 provider slice (pinned `ml-kem = 0.3.3`
+  adapter, generic operation-capability declarations, declared executable
+  operations in plans/selections, unavailable-provider rejection, NIST ACVP
+  conformance vectors, opaque zeroizing secret types, and examples). Hosted CI
   run pending.
 - **Phase 1 — Cryptographic substrate and provider-neutral integration:**
   evaluate classical and post-quantum libraries, decide the provider boundary and
-  naming, define operation requirements and catalog metadata; no crypto
-  operations added.
+  naming, define operation requirements and catalog metadata. The ML-KEM-768
+  evaluation and adapter are recorded in ADR-0012; broad classical/PQC
+  evaluation and provider-boundary decisions remain planned.
 - **Phase 2 — Adaptive orchestration, protocol, session, and temporal design:**
   independently reviewed designs for the first protocol, orchestration model,
   session lifecycle and recovery, temporal coordination, and key evolution; no

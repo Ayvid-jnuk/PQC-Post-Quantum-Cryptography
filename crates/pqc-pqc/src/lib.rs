@@ -9,24 +9,33 @@
 //! cryptography is a major capability within the project, not the whole
 //! project.
 //!
-//! PQC does not implement cryptographic primitives. Future cryptographic
-//! operations must be delegated to maintained, established libraries behind
-//! this adapter boundary (or a provider-neutral successor accepted by ADR),
-//! subject to the dependency policy in `docs/adr/0003-no-custom-cryptography.md`.
+//! PQC does not implement cryptographic primitives. Cryptographic operations
+//! are delegated to maintained, established libraries behind this adapter
+//! boundary (or a provider-neutral successor accepted by ADR), subject to the
+//! dependency policy in `docs/adr/0003-no-custom-cryptography.md` and the
+//! ML-KEM provider decision in `docs/adr/0012-ml-kem-provider-integration.md`.
 //!
 //! ## Current scope
 //!
-//! This foundation exposes only a metadata catalog through the [`Provider`]
-//! trait. It contains no primitives, no key operations, and no protocol logic.
-//! Operation-level traits and classical/PQC adapters will be introduced only
-//! after provider evaluation, the provider naming/architecture decision, and
-//! the design gates described in the product backlog.
+//! The [`Provider`] trait exposes non-secret catalog metadata, declared
+//! availability, and declared per-algorithm operation capabilities. The
+//! [`ml_kem`] module adds a vetted ML-KEM-768 adapter backed by `RustCrypto`
+//! `ml-kem`, including key-pair generation, public-key import/export,
+//! encapsulation, ciphertext validation, decapsulation, and typed errors.
+//! Key operation details remain isolated to the adapter; this crate contains
+//! no protocol logic, session management, or custom cryptographic
+//! constructions.
 //!
 //! ## Status
 //!
 //! Pre-alpha engineering foundation. Not audited, not production-ready, and
-//! makes no claim of quantum resistance or security.
+//! makes no claim of quantum resistance or security beyond the underlying
+//! provider library.
 
+pub mod ml_kem;
 mod provider;
 
-pub use provider::{Provider, ProviderAvailability, ProviderDescriptor};
+pub use provider::{
+    AlgorithmOperationCapabilities, Provider, ProviderAvailability, ProviderDescriptor,
+    ProviderOperation, ProviderOperations,
+};

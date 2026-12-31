@@ -8,19 +8,23 @@
 //! lifecycle and compromise recovery, and simulation, benchmarking, and
 //! adversarial evaluation.
 //!
-//! This crate currently re-exports the stable-to-be surface of `pqc-core`,
-//! `pqc-pqc`, `pqc-state`, `pqc-engine`, and `pqc-time`. It contains no
-//! cryptographic operations and adds no behavior of its own. Proposed future
-//! components are not exposed yet.
+//! This crate re-exports the stable-to-be surface of `pqc-core`, `pqc-pqc`,
+//! `pqc-state`, `pqc-engine`, and `pqc-time`. It adds no behavior of its own.
+//! The `pqc-pqc` facade includes the vetted ML-KEM-768 provider adapter; the
+//! engine and simulator still perform metadata planning only and never execute
+//! cryptographic operations themselves. Proposed future components are not
+//! exposed yet.
 //!
 //! The API is pre-1.0 and may change between minor releases. It is provided as
 //! an engineering foundation: it selects algorithm metadata according to a
 //! caller-supplied policy and explicit temporal coordination inputs, and does
-//! not encrypt, sign, negotiate, manage sessions, or protect data.
+//! not implement communication protocols, authenticate peers, manage sessions,
+//! or protect data by itself. Direct provider use is pre-alpha, unaudited, and
+//! not production-ready.
 //!
 //! See the `adaptive_selection`, `temporal_orchestration`,
-//! `orchestration_pipeline`, and `orchestration_simulation` examples in this
-//! crate for runnable overviews.
+//! `orchestration_pipeline`, `orchestration_simulation`, and
+//! `ml_kem_provider` examples in this crate for runnable overviews.
 
 pub use pqc_core as core;
 pub use pqc_engine as engine;
@@ -37,7 +41,15 @@ pub use pqc_engine::{
     Engine, EngineError, ExecutionPlan, OrchestrationError, Orchestrator, Policy, PolicyDecision,
     RejectionReason, Selection, TemporalPolicy,
 };
-pub use pqc_pqc::{Provider, ProviderAvailability, ProviderDescriptor};
+pub use pqc_pqc::ml_kem::{
+    self, MlKem768Ciphertext, MlKem768DecapsulationKey, MlKem768Encapsulation,
+    MlKem768EncapsulationKey, MlKem768Error, MlKem768KeyPair, MlKem768Provider,
+    MlKem768SharedSecret,
+};
+pub use pqc_pqc::{
+    AlgorithmOperationCapabilities, Provider, ProviderAvailability, ProviderDescriptor,
+    ProviderOperation, ProviderOperations,
+};
 pub use pqc_state::{KeyId, KeyRecord, KeyStatus, MemoryStateStore, StateError, StateStore};
 pub use pqc_time::{
     ClockPolicy, Duration, Epoch, EpochId, EpochSchedule, TemporalContext, TemporalCoordinator,
@@ -58,12 +70,15 @@ pub use pqc_time::{
 /// ```
 pub mod prelude {
     pub use crate::{
-        AlgorithmClass, AlgorithmDescriptor, AlgorithmFamily, AlgorithmId, AlgorithmStatus,
-        ClockPolicy, CryptographicRequest, DataClassification, Duration, Engine, EngineError,
-        Epoch, EpochId, EpochSchedule, ExecutionPlan, KeyId, KeyRecord, KeyStatus,
-        MemoryStateStore, OrchestrationError, Orchestrator, Policy, PolicyDecision, PolicyPosture,
-        Provider, ProviderAvailability, ProviderDescriptor, RejectionReason, RetentionHorizon,
-        SecurityCategory, SecurityContext, SecurityRequirements, Selection, StateError, StateStore,
+        AlgorithmClass, AlgorithmDescriptor, AlgorithmFamily, AlgorithmId,
+        AlgorithmOperationCapabilities, AlgorithmStatus, ClockPolicy, CryptographicRequest,
+        DataClassification, Duration, Engine, EngineError, Epoch, EpochId, EpochSchedule,
+        ExecutionPlan, KeyId, KeyRecord, KeyStatus, MemoryStateStore, MlKem768Ciphertext,
+        MlKem768DecapsulationKey, MlKem768Encapsulation, MlKem768EncapsulationKey, MlKem768Error,
+        MlKem768KeyPair, MlKem768Provider, MlKem768SharedSecret, OrchestrationError, Orchestrator,
+        Policy, PolicyDecision, PolicyPosture, Provider, ProviderAvailability, ProviderDescriptor,
+        ProviderOperation, ProviderOperations, RejectionReason, RetentionHorizon, SecurityCategory,
+        SecurityContext, SecurityRequirements, Selection, StateError, StateStore,
         SupportedCapabilities, TemporalContext, TemporalCoordinator, TemporalError, TemporalPolicy,
         TemporalRequest, Timestamp, ValidityWindow, WindowState,
     };

@@ -84,4 +84,28 @@ fn sdk_selects_algorithms_through_the_engine() {
         "hybrid-x25519-ml-kem-768"
     );
     assert_eq!(selection.posture(), PolicyPosture::HybridRequired);
+    assert!(selection.executable_operations().is_empty());
+}
+
+#[test]
+fn sdk_exposes_real_ml_kem_provider_and_operation_capabilities() {
+    let provider = MlKem768Provider::new();
+    let descriptor = provider.provider_descriptor();
+    assert_eq!(descriptor.provider_id(), "rustcrypto-ml-kem-768");
+    assert_eq!(
+        descriptor.operations_for(&MlKem768Provider::algorithm_id()),
+        ProviderOperations::all()
+    );
+    assert!(ProviderOperations::all().contains(ProviderOperation::Encapsulation));
+
+    let keypair = provider.generate_keypair().unwrap();
+    let encapsulation = provider.encapsulate(keypair.encapsulation_key()).unwrap();
+    let recovered = provider
+        .decapsulate(keypair.decapsulation_key(), encapsulation.ciphertext())
+        .unwrap();
+    assert_eq!(
+        recovered.expose_secret(),
+        encapsulation.shared_secret().expose_secret()
+    );
+    assert_eq!(format!("{recovered:?}"), "MlKem768SharedSecret(<redacted>)");
 }

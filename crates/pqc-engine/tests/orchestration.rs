@@ -6,7 +6,8 @@ use pqc_core::{
     SupportedCapabilities,
 };
 use pqc_engine::{OrchestrationError, Orchestrator, RejectionReason};
-use pqc_pqc::{Provider, ProviderDescriptor};
+use pqc_pqc::ml_kem::MlKem768Provider;
+use pqc_pqc::{Provider, ProviderDescriptor, ProviderOperation, ProviderOperations};
 use pqc_testkit::{TestProvider, descriptor};
 
 fn kem(id: &str, class: AlgorithmClass, category: Option<SecurityCategory>) -> AlgorithmDescriptor {
@@ -106,11 +107,103 @@ fn classical_request_produces_structured_plan() {
             .supports(AlgorithmClass::Classical)
     );
 
+    assert!(plan.executable_operations().is_empty());
+
     let explanation = plan.explanation();
     assert!(explanation.contains("provider `provider-a`"));
     assert!(explanation.contains("active key-encapsulation algorithm `classical-kem`"));
     assert!(explanation.contains("posture classical-only"));
+    assert!(explanation.contains("no executable operations"));
     assert!(explanation.contains("does not establish cryptographic security"));
+}
+
+#[test]
+fn real_provider_plan_exposes_declared_executable_operations() {
+    let provider = MlKem768Provider::new();
+    let plan = Orchestrator::new()
+        .with_provider(&provider)
+        .plan(&kem_request(PolicyPosture::PostQuantumPreferred))
+        .unwrap();
+
+    assert_eq!(plan.provider_id(), provider.provider_id());
+    assert_eq!(plan.configuration().id().as_str(), "ml-kem-768");
+    assert_eq!(plan.executable_operations(), ProviderOperations::all());
+    assert!(
+        plan.executable_operations()
+            .contains(ProviderOperation::KeyGeneration)
+    );
+    assert!(
+        plan.executable_operations()
+            .contains(ProviderOperation::Decapsulation)
+    );
+    let explanation = plan.explanation();
+    assert!(explanation.contains("key-generation"));
+    assert!(explanation.contains("decapsulation"));
+    assert!(!explanation.contains("no executable operations"));
+}
+
+#[test]
+fn unavailable_real_provider_is_rejected_even_with_declared_operations() {
+    let provider = MlKem768Provider::unavailable();
+    let error = Orchestrator::new()
+        .with_provider(&provider)
+        .plan(&kem_request(PolicyPosture::PostQuantumPreferred))
+        .unwrap_err();
+    assert_eq!(
+        error.reasons(),
+        &[RejectionReason::ProviderUnavailable {
+            provider_id: provider.provider_id().to_owned(),
+        }]
+    );
+}
+
+#[test]
+fn capability_discovery_preserves_and_orders_operation_capabilities() {
+    let algorithm_z = pqc_core::AlgorithmId::new("z-kem").unwrap();
+    let algorithm_a = pqc_core::AlgorithmId::new("a-kem").unwrap();
+    let descriptor = ProviderDescriptor::new(
+        "provider-a",
+        pqc_pqc::ProviderAvailability::Available,
+        [
+            kem(
+                "z-kem",
+                AlgorithmClass::PostQuantum,
+                Some(SecurityCategory::Category3),
+            ),
+            kem(
+                "a-kem",
+                AlgorithmClass::PostQuantum,
+                Some(SecurityCategory::Category3),
+            ),
+        ],
+    )
+    .with_operation_capabilities([
+        pqc_pqc::AlgorithmOperationCapabilities::new(
+            algorithm_z.clone(),
+            ProviderOperations::from_operation(ProviderOperation::KeyGeneration),
+        ),
+        pqc_pqc::AlgorithmOperationCapabilities::new(
+            algorithm_a.clone(),
+            ProviderOperations::all(),
+        ),
+    ]);
+    let orchestrator = Orchestrator::new().with_provider_descriptor(descriptor);
+    let discovered = orchestrator.discover_capabilities();
+    let capabilities = discovered[0].operation_capabilities();
+    assert_eq!(capabilities.len(), 2);
+    assert_eq!(capabilities[0].algorithm(), &algorithm_a);
+    assert_eq!(capabilities[0].operations(), ProviderOperations::all());
+    assert_eq!(capabilities[1].algorithm(), &algorithm_z);
+    assert_eq!(
+        capabilities[1].operations(),
+        ProviderOperations::from_operation(ProviderOperation::KeyGeneration)
+    );
+
+    let plan = orchestrator
+        .plan(&kem_request(PolicyPosture::PostQuantumRequired))
+        .unwrap();
+    assert_eq!(plan.configuration().id().as_str(), "a-kem");
+    assert_eq!(plan.executable_operations(), ProviderOperations::all());
 }
 
 #[test]
@@ -607,6 +700,11 @@ fn provider_descriptor_captures_provider_adapter_metadata() {
     assert_eq!(descriptor.provider_id(), provider.provider_id());
     assert_eq!(descriptor.availability(), provider.availability());
     assert_eq!(descriptor.descriptors(), provider.descriptors());
+    assert!(descriptor.operation_capabilities().is_empty());
+    assert_eq!(
+        descriptor.operations_for(&pqc_core::AlgorithmId::new("classical-kem").unwrap()),
+        ProviderOperations::none()
+    );
     assert!(
         descriptor
             .descriptor(&pqc_core::AlgorithmId::new("classical-kem").unwrap())

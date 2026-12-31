@@ -1,12 +1,14 @@
 # Roadmap
 
 - **Status:** planning document for a pre-alpha project
-- **Last reviewed:** 2026-12-30
+- **Last reviewed:** 2026-12-31
 - **Scope basis:** [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md),
   [ADR-0008](adr/0008-temporal-coordination-as-public-input.md),
   [ADR-0009](adr/0009-proposed-component-additions.md),
   [ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md),
-  [ADR-0011](adr/0011-deterministic-orchestration-pipeline.md)
+  [ADR-0011](adr/0011-deterministic-orchestration-pipeline.md),
+  [ADR-0012](adr/0012-ml-kem-provider-integration.md),
+  [ADR-0013](adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md)
 
 This roadmap describes gates, not delivery dates. A phase is complete only when
 its exit criteria and backlog items are satisfied. Phases may overlap in
@@ -28,10 +30,10 @@ roadmap.
 
 | Capability | Phase 0 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Adaptive orchestration | Selection + Sprint 1 single-request orchestration pipeline | Operation contracts | Orchestration design | Multi-step planning + plan binding | State/custody coordination | Policy/richer planning, SDK | Adversarial plans |
+| Adaptive orchestration | Selection + Sprint 1 single-request orchestration pipeline + Sprint 2 declared executable operations | Operation contracts | Orchestration design | Multi-step planning + plan binding | State/custody coordination | Policy/richer planning, SDK | Adversarial plans |
 | State and key evolution | Metadata lifecycle | — | Evolution design | — | Evolution model + workflows | Migration planning | Compromise-path evaluation |
 | Temporal coordination | Caller timestamps + Sprint 1 `pqc-time` core and temporal selection simulation | — | Time design (core recorded in ADR-0010) | — | Temporal engine (core implemented in Sprint 1; lifecycle/session consumers pending) | Time-driven sessions/rekey | Clock-abuse evaluation |
-| Classical + PQC integration | Metadata classes | Provider evaluation + naming | Hybrid/downgrade design | Vetted adapters + approved hybrids | — | Migration/deprecation policy | Adversarial provider tests |
+| Classical + PQC integration | Metadata classes + Sprint 2 ML-KEM-768 adapter | Provider evaluation + naming | Hybrid/downgrade design | Vetted adapters + approved hybrids | — | Migration/deprecation policy | Adversarial provider tests |
 | Algorithm agility and policy | Postures + selection | Catalog metadata | Policy extension requirements | Plan binding | — | Versioned policy + migration | Claim/evidence review |
 | Session lifecycle and recovery | — | — | Session/recovery design | Operation prerequisites | Custody/time/state prerequisites | Session engine + recovery workflows | Replay/recovery evaluation |
 | Simulation, benchmarking, adversarial evaluation | Selection simulation | — | Design test plans | KAT/negative/fuzz tests | Fake-custody/time tests | Expanded simulation | Benchmarks, adversarial corpus, audit, pilots |
@@ -40,7 +42,7 @@ roadmap.
 
 | Phase | Objective | Status | Exit gate (summary) |
 | --- | --- | --- | --- |
-| **0. Engineering foundation and scope baseline** | Workspace, domain model, deterministic selection, metadata state, simulation, docs, CI, scope reassessment, plus Sprint 1 temporal and orchestration-pipeline slices | Baseline and Sprint 1 slices implemented locally; hosted CI run pending | Workspace builds, tests, lints, and docs clean; broader scope and proposed components accepted in ADRs |
+| **0. Engineering foundation and scope baseline** | Workspace, domain model, deterministic selection, metadata state, simulation, docs, CI, scope reassessment, plus Sprint 1 temporal/orchestration-pipeline slices and Sprint 2 ML-KEM-768 provider slice | Baseline, Sprint 1, and Sprint 2 slices implemented locally; hosted CI run pending | Workspace builds, tests, lints, and docs clean; broader scope and proposed components accepted in ADRs |
 | **1. Cryptographic substrate and provider-neutral integration** | Evaluate classical and post-quantum library ecosystems; define provider boundary, operation requirements, and agility metadata | Planned | Evaluation matrix, provider/naming ADR, catalog metadata design, updated supply-chain policy and threat model |
 | **2. Adaptive orchestration, protocol, session, and temporal design** | Complete independently reviewed designs for orchestration, the first protocol, session lifecycle and recovery, temporal coordination, and key evolution | Planned | Reviewed specs/ADRs, hybrid/downgrade/time/recovery analysis, test plan, updated threat model |
 | **3. Vetted providers, approved protocol, and orchestration kernel** | Wrap evaluated classical/PQC libraries, implement approved protocol and hybrid constructions, and build deterministic orchestration planning and plan binding | Planned | Reviewed adapters, standard vectors, negative/fuzz/interoperability tests, deterministic plan tests |
@@ -85,6 +87,21 @@ Delivered in the baseline:
   `HybridPreferred` posture over declared metadata only, orchestration scenario
   traces in `pqc-sim`, runnable examples, and tests. Still metadata-only with
   no cryptography, primitives, invented hybrids, or secret material.
+- Sprint 2 cross-phase slice (PB-017): pinned RustCrypto `ml-kem = 0.3.3`
+  adapter in `pqc-pqc::ml_kem` with key generation, public-key import/export,
+  encapsulation, ciphertext validation, decapsulation, opaque redacted
+  zeroizing secret types, NIST ACVP vector provenance/tests, and a
+  non-default `test-vectors` feature
+  ([ADR-0012](adr/0012-ml-kem-provider-integration.md)); generic provider
+  operation-capability declarations; `executable_operations` in selections and
+  plans derived only from the selected available provider; unavailable-provider
+  rejection in `Engine` and `Orchestrator`; simulator trace and example
+  updates. The local `cargo-deny` run then found `RUSTSEC-2026-0385` in
+  transitive `ctutils` 0.4.2; `Cargo.lock` pins the fixed `ctutils` 0.4.9 and
+  the workspace MSRV rises to Rust 1.87 under
+  [ADR-0013](adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md). No
+  protocol, custody, key storage, hybrid combiner, KDF, session engine, or new
+  crate.
 
 Exit criteria:
 
@@ -92,12 +109,16 @@ Exit criteria:
 - [x] `cargo fmt --check`, Clippy with `-D warnings`, and rustdoc with
       `-D warnings` pass locally.
 - [x] Foundation documentation and ADRs exist and cross-link.
-- [x] No cryptographic primitives, protocol implementation, or third-party
-      dependency is present.
+- [x] No custom cryptographic primitives or protocol implementation is present;
+      third-party dependencies are limited to pinned provider crates adopted
+      under ADR-0012 and confined to `pqc-pqc`.
 - [x] `cargo-deny check` (0.22.3) passes locally with the committed
-      `deny.toml`.
-- [x] MSRV 1.85.0 check passes locally
-      (`cargo +1.85.0 check --workspace --all-targets --all-features --locked`).
+      `deny.toml` after updating transitive `ctutils` to 0.4.9 for
+      `RUSTSEC-2026-0385`.
+- [x] MSRV 1.87.0 check passes locally
+      (`cargo +1.87.0 check --workspace --all-targets --all-features --locked`),
+      as recorded in
+      [ADR-0013](adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md).
 - [x] Scope reassessment documented: post-quantum cryptography is a major
       capability, not the whole purpose; seven capability areas and proposed
       components recorded.
@@ -117,7 +138,11 @@ Activities:
   symmetric, classical asymmetric/key agreement, hash/KDF, post-quantum KEM and
   signatures, and hybrid-related components. Record dated evidence, audit
   scope, maintenance, `unsafe`/FFI, secret handling, failure semantics, license,
-  MSRV, platform support, and validation scope.
+  MSRV, platform support, and validation scope. The ML-KEM-only evaluation is
+  recorded in [ADR-0012](adr/0012-ml-kem-provider-integration.md), with the
+  transitive advisory/MSRV outcome in
+  [ADR-0013](adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md); the
+  broader cross-category evaluation remains open.
 - Record the provider approach in an ADR, including whether `pqc-pqc` remains
   the single provider boundary or is renamed/split into a neutral contract and
   class-specific adapters.
@@ -310,7 +335,8 @@ justifies otherwise.
 - Time is public scheduling input, never a source of secret entropy; pure
   crates never read clocks ([ADR-0008](adr/0008-temporal-coordination-as-public-input.md)).
 - No new third-party dependency without an ADR, license check, and `cargo-deny`
-  pass.
+  pass; current provider dependencies are pinned and confined to `pqc-pqc`
+  ([ADR-0012](adr/0012-ml-kem-provider-integration.md)).
 - No commercial control plane, telemetry, or paid API in the core crates.
 - No claim of quantum resistance, audit, or production readiness without
   evidence and review.

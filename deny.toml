@@ -1,8 +1,10 @@
 # cargo-deny configuration for PQC.
 #
-# The workspace currently has no third-party dependencies. This file defines
-# the default supply-chain policy that every future dependency must satisfy.
-# Adding a dependency also requires an ADR and review (see CONTRIBUTING.md).
+# Third-party dependencies are currently confined to `pqc-pqc`: pinned
+# `ml-kem = 0.3.3` and `zeroize = 1.9.2` plus their transitive crates, adopted
+# under ADR-0012 and recorded in Cargo.lock. This file defines the supply-chain
+# policy every current and future dependency must satisfy. Adding a dependency
+# also requires an ADR and review (see CONTRIBUTING.md).
 
 [graph]
 all-features = true

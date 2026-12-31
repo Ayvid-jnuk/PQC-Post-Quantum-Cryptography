@@ -5,7 +5,8 @@ use pqc_core::{
     PolicyPosture, RetentionHorizon, SecurityCategory, SecurityContext,
 };
 use pqc_engine::{Engine, EngineError, Policy};
-use pqc_pqc::Provider;
+use pqc_pqc::ml_kem::MlKem768Provider;
+use pqc_pqc::{Provider, ProviderOperation, ProviderOperations};
 use pqc_state::{KeyId, KeyRecord, MemoryStateStore, StateStore};
 use pqc_testkit::{TestProvider, descriptor};
 
@@ -102,6 +103,7 @@ fn only_active_matching_family_entries_are_selectable() {
         .unwrap();
     assert_eq!(selection.algorithm().id().as_str(), "ml-kem-768");
     assert_eq!(selection.posture(), PolicyPosture::PostQuantumPreferred);
+    assert!(selection.executable_operations().is_empty());
 
     let signature = engine
         .select_algorithm(AlgorithmFamily::Signature, &SHORT_LIVED, &policy)
@@ -360,6 +362,43 @@ fn policy_can_adapt_posture_to_context_and_family() {
         .unwrap();
     assert_eq!(signature.algorithm().id().as_str(), "ml-dsa-65");
     assert_eq!(signature.posture(), PolicyPosture::PostQuantumRequired);
+}
+
+#[test]
+fn real_provider_selection_exposes_declared_operations() {
+    let engine = Engine::new(MlKem768Provider::new(), MemoryStateStore::new());
+    let selection = engine
+        .select_algorithm(
+            AlgorithmFamily::KeyEncapsulation,
+            &LONG_LIVED,
+            &constant(PolicyPosture::PostQuantumRequired),
+        )
+        .unwrap();
+    assert_eq!(selection.algorithm().id().as_str(), "ml-kem-768");
+    assert_eq!(selection.executable_operations(), ProviderOperations::all());
+    assert!(
+        selection
+            .executable_operations()
+            .contains(ProviderOperation::Encapsulation)
+    );
+}
+
+#[test]
+fn unavailable_provider_selection_fails_closed() {
+    let engine = Engine::new(MlKem768Provider::unavailable(), MemoryStateStore::new());
+    let error = engine
+        .select_algorithm(
+            AlgorithmFamily::KeyEncapsulation,
+            &LONG_LIVED,
+            &constant(PolicyPosture::PostQuantumRequired),
+        )
+        .unwrap_err();
+    assert_eq!(
+        error,
+        EngineError::ProviderUnavailable {
+            provider_id: "rustcrypto-ml-kem-768".to_owned(),
+        }
+    );
 }
 
 #[test]

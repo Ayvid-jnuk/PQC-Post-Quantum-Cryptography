@@ -77,9 +77,10 @@ fn main() -> Result<(), EngineError> {
     for (label, family, context) in scenarios {
         let selection = engine.select_algorithm(family, &context, &policy)?;
         println!(
-            "{label}: algorithm={} posture={}",
+            "{label}: algorithm={} posture={} executable-operations=[{}]",
             selection.algorithm().id(),
-            selection.posture()
+            selection.posture(),
+            selection.executable_operations()
         );
     }
 

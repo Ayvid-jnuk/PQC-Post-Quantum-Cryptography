@@ -2,7 +2,7 @@
 
 - **Status:** curated reading list for the pre-alpha foundation and broader
   adaptive-orchestration scope
-- **Last reviewed:** 2026-12-30
+- **Last reviewed:** 2026-12-31
 
 This list is a starting point for design and evaluation across classical
 cryptography, post-quantum cryptography, key management, temporal coordination,
@@ -59,6 +59,12 @@ derivation, and key management are equally in scope.
 - **NIST SP 800-208**, *Recommendation for Stateful Hash-Based Signature
   Schemes* (LMS/HSS and XMSS), October 2020.
   <https://doi.org/10.6028/NIST.SP.800-208>
+- **NIST ACVP-Server** <https://github.com/usnistgov/ACVP-Server>
+  ACVP test-vector source used for the compact ML-KEM-768 fixtures. Exact
+  commit, source-file hashes, transformations, and NIST notice are recorded in
+  [`crates/pqc-pqc/tests/vectors/PROVENANCE.md`](../crates/pqc-pqc/tests/vectors/PROVENANCE.md).
+  Vector conformance is functional evidence for tested cases, not audit or
+  production-readiness evidence.
 
 ### Using, managing, and migrating cryptography
 
@@ -126,14 +132,19 @@ does not select or endorse a combiner. Any future choice must be justified by a
 review of current literature and independent cryptographic review. Supporting
 a post-quantum or hybrid algorithm is not a claim of quantum resistance.
 
-## Implementation ecosystems to evaluate (not adopted)
+## Implementation ecosystems
 
-No third-party crate is currently a dependency. The ecosystems below are
-candidates for Phase 1 evaluation under
-[ADR-0003](adr/0003-no-custom-cryptography.md) and the broader scope in
+Third-party dependencies are currently confined to `pqc-pqc`: pinned
+`ml-kem = 0.3.3` and `zeroize = 1.9.2` (plus their locked transitive crates),
+adopted for the ML-KEM-768 adapter under
+[ADR-0012](adr/0012-ml-kem-provider-integration.md), with the transitive
+advisory-driven MSRV decision recorded in
+[ADR-0013](adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md). No other
+crate is adopted. The ecosystems below remain candidates for broader Phase 1 evaluation
+under [ADR-0003](adr/0003-no-custom-cryptography.md) and the scope in
 [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md). Evaluate
 each on its own merits and current state, across both classical and
-post-quantum categories.
+post-quantum categories; inclusion in this list is not adoption or endorsement.
 
 ### Rust
 
@@ -145,8 +156,10 @@ post-quantum categories.
   <https://github.com/RustCrypto/elliptic-curves>, and KEMs
   <https://github.com/RustCrypto/KEMs>. Crates such as `aes-gcm`,
   `chacha20poly1305`, `sha2`, `hkdf`, `x25519-dalek`, `ed25519-dalek`,
-  `ml-kem`, `ml-dsa`, and `slh-dsa` are candidates only; crate READMEs and
-  audit status must be checked at the pinned version.
+  `ml-dsa`, and `slh-dsa` remain candidates only. `ml-kem = 0.3.3` is adopted
+  only through the `pqc-pqc::ml_kem` adapter
+  ([ADR-0012](adr/0012-ml-kem-provider-integration.md)); crate READMEs and
+  audit status must be checked at each pinned version.
 - **libcrux** (Cryspen) <https://github.com/cryspen/libcrux>
   Rust implementations with formal-verification work; scope, assumptions, and
   audit status need review.
@@ -157,8 +170,9 @@ post-quantum categories.
   <https://crates.io/crates/zeroize>, <https://crates.io/crates/subtle>,
   <https://crates.io/crates/getrandom>
   Common auxiliary crates for zeroization, constant-time helpers, and OS
-  entropy. They are not adopted yet and must not be treated as a substitute for
-  provider evaluation or as permission to implement custom cryptography.
+  entropy. `zeroize = 1.9.2` is a direct dependency of `pqc-pqc` under
+  ADR-0012; the others are not adopted directly and none is a substitute for
+  provider evaluation or permission to implement custom cryptography.
 
 ### C / bindings / alternative providers
 

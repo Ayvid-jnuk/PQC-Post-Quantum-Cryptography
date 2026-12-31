@@ -128,7 +128,9 @@ fn main() {
         first == second
     );
     println!(
-        "note: simulation evaluates declared metadata only. It is not a security \
-         evaluation and performs no cryptographic operations."
+        "note: simulation evaluates declared metadata (including per-algorithm declared \
+         capabilities, availability, and planned executable operations) only. These fixtures \
+         declare no operations. It is not a security evaluation and performs no cryptographic \
+         operations."
     );
 }

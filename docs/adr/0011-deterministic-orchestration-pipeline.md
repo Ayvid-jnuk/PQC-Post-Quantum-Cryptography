@@ -1,11 +1,17 @@
 # ADR-0011: Deterministic metadata-only orchestration pipeline
 
-- **Status:** Accepted
+- **Status:** Accepted (extended by [ADR-0012](0012-ml-kem-provider-integration.md))
 - **Date:** 2026-12-30
 - **Deciders:** PQC maintainers (Sprint 1 orchestration pipeline slice)
 - **Related:** [ADR-0005](0005-deterministic-posture-based-selection.md),
   [ADR-0007](0007-adaptive-cryptographic-orchestration-scope.md),
-  [ADR-0009](0009-proposed-component-additions.md)
+  [ADR-0009](0009-proposed-component-additions.md),
+  [ADR-0012](0012-ml-kem-provider-integration.md)
+
+> **Extension (2026-12-31):** ADR-0012 adds generic per-algorithm operation
+> capability declarations to provider descriptors and `executable_operations`
+> to `Selection` and `ExecutionPlan`. The pipeline remains metadata planning
+> over declarations and still never executes cryptographic operations.
 
 ## Context
 

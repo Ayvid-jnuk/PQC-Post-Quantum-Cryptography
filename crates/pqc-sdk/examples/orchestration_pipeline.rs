@@ -63,11 +63,12 @@ fn catalog() -> Vec<AlgorithmDescriptor> {
 fn print_result(label: &str, result: &Result<ExecutionPlan, OrchestrationError>) {
     match result {
         Ok(plan) => println!(
-            "{label}: planned provider={} configuration={} class={} posture={} explanation={}",
+            "{label}: planned provider={} configuration={} class={} posture={} executable-operations=[{}] explanation={}",
             plan.provider_id(),
             plan.configuration().id(),
             plan.configuration().class(),
             plan.policy_decision().posture(),
+            plan.executable_operations(),
             plan.explanation()
         ),
         Err(error) => {
@@ -195,7 +196,9 @@ fn main() {
 
     println!();
     println!(
-        "note: every outcome above is a deterministic metadata decision. No cryptographic \
-         operation was performed and no security guarantee is implied."
+        "note: these metadata-only fixtures declare no executable operations. Every outcome \
+         above is a deterministic metadata decision; no cryptographic operation was performed \
+         and no security guarantee is implied. See the ml_kem_provider example for a real \
+         provider adapter."
     );
 }

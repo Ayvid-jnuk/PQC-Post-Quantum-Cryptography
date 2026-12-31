@@ -14,7 +14,7 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.87"
 license = "MIT"
 authors = ["The PQC Contributors"]
 publish = false
@@ -28,6 +28,13 @@ pqc-engine = { version = "0.1.0", path = "crates/pqc-engine" }
 pqc-sdk = { version = "0.1.0", path = "crates/pqc-sdk" }
 pqc-sim = { version = "0.1.0", path = "crates/pqc-sim" }
 pqc-testkit = { version = "0.1.0", path = "crates/pqc-testkit" }
+ml-kem = { version = "=0.3.3", default-features = false, features = [
+    "alloc",
+    "getrandom",
+    "hazmat",
+    "zeroize",
+] }
+zeroize = { version = "=1.9.2", default-features = false }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -1,8 +1,8 @@
 # Product Backlog
 
-- **Status:** initial backlog for the pre-alpha engineering foundation and
-  broader adaptive-orchestration scope
-- **Last updated:** 2026-12-30
+- **Status:** backlog for the pre-alpha engineering foundation, Sprint slices,
+  and broader adaptive-orchestration scope
+- **Last updated:** 2026-12-31
 - **Related:** [roadmap.md](roadmap.md),
   [architecture.md](architecture.md),
   [security-invariants.md](security-invariants.md),
@@ -10,7 +10,9 @@
   [ADR-0008](adr/0008-temporal-coordination-as-public-input.md),
   [ADR-0009](adr/0009-proposed-component-additions.md),
   [ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md),
-  [ADR-0011](adr/0011-deterministic-orchestration-pipeline.md)
+  [ADR-0011](adr/0011-deterministic-orchestration-pipeline.md),
+  [ADR-0012](adr/0012-ml-kem-provider-integration.md),
+  [ADR-0013](adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md)
 
 ## How to read this backlog
 
@@ -24,10 +26,10 @@ each capability is worked.
 
 | Capability | Phase 0 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Adaptive orchestration | PB-005, PB-006, PB-007 | PB-104 | PB-207, PB-211 | PB-307, PB-309 | PB-408 | PB-501 | PB-601, PB-608 |
+| Adaptive orchestration | PB-005, PB-006, PB-007, PB-017 | PB-104 | PB-207, PB-211 | PB-307, PB-309 | PB-408 | PB-501 | PB-601, PB-608 |
 | State and key evolution | PB-004 | — | PB-210, PB-211 | — | PB-401, PB-402, PB-405, PB-407, PB-409 | PB-508 | PB-601, PB-608 |
 | Temporal coordination | PB-004, PB-010, PB-015 | — | PB-209, PB-211 | — | PB-406 | PB-501, PB-503, PB-506 | PB-601, PB-608 |
-| Classical + PQC integration | PB-002, PB-003 | PB-101, PB-102, PB-103, PB-104, PB-105, PB-106 | PB-203 | PB-301, PB-302, PB-303, PB-304, PB-308 | — | PB-505, PB-508 | PB-601, PB-602 |
+| Classical + PQC integration | PB-002, PB-003, PB-017 | PB-101, PB-102, PB-103, PB-104, PB-105, PB-106 | PB-203 | PB-301, PB-302, PB-303, PB-304, PB-308 | — | PB-505, PB-508 | PB-601, PB-602 |
 | Agility and security policy | PB-002, PB-005 | PB-106, PB-107 | PB-206, PB-211 | PB-309 | — | PB-501, PB-505, PB-508 | PB-609 |
 | Session lifecycle and recovery | — | — | PB-208, PB-211 | PB-305 | PB-403, PB-405, PB-408 | PB-506, PB-507, PB-509 | PB-601, PB-608 |
 | Simulation, benchmarking, adversarial evaluation | PB-007, PB-008 | PB-107 | PB-204 | PB-303, PB-304 | PB-402 | PB-503 | PB-601 to PB-609 |
@@ -39,6 +41,9 @@ each capability is worked.
 - **Done (Sprint 1):** implemented, tested, and documented in the explicitly
   scoped cross-phase Sprint 1 slices: temporal adaptive orchestration (PB-015)
   and the cryptographic orchestration pipeline (PB-016).
+- **Done (Sprint 2):** implemented, tested, and documented in the explicitly
+  scoped cross-phase Sprint 2 slice: vetted ML-KEM-768 provider adapter and
+  declared operation capabilities (PB-017).
 - **In progress:** partially implemented with remaining criteria recorded.
 - **Blocked:** cannot proceed in the current environment; reason recorded.
 - **Planned:** not started.
@@ -195,22 +200,27 @@ accepted in ADRs; hosted CI confirmed once a remote exists.
   - `rustfmt.toml`, `rust-toolchain.toml`, workspace lints, and `deny.toml`
     exist.
   - CI workflow defines formatting, Clippy, cross-OS tests, doc tests, MSRV
-    1.85.0, rustdoc, `cargo-deny`, and `pqc-core` dependency checks.
+    (initially 1.85.0; currently 1.87.0 under
+    [ADR-0013](adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md)),
+    rustdoc, `cargo-deny`, and `pqc-core` dependency checks.
   - Dependabot is configured for Cargo and GitHub Actions.
   - **Local note:** CI workflow was not executed on GitHub because no remote
-    exists. `cargo-deny check` (0.22.3) and the MSRV 1.85.0 check were run
-    locally and passed; the hosted CI run is tracked in PB-012.
+    exists. `cargo-deny check` (0.22.3) and the current MSRV check (Rust
+    1.87.0) were run locally and passed; the hosted CI run is tracked in
+    PB-012.
 
-### PB-012 — Confirm hosted CI, cargo-deny, and MSRV 1.85.0
+### PB-012 — Confirm hosted CI, cargo-deny, and MSRV check
 
 - **Status:** Blocked (hosted run requires a remote repository) · **Priority:** P0
 - **Acceptance criteria:**
   - First push/PR run of the CI workflow passes all jobs. *(Blocked: no remote
     exists and nothing has been pushed.)*
   - `cargo-deny check` passes with the committed `deny.toml`. *(Confirmed
-    locally with cargo-deny 0.22.3.)*
-  - `cargo +1.85.0 check --workspace --all-targets --all-features --locked`
-    passes. *(Confirmed locally with Rust 1.85.0.)*
+    locally with cargo-deny 0.22.3 after updating transitive `ctutils` to
+    0.4.9 for `RUSTSEC-2026-0385`.)*
+  - `cargo +1.87.0 check --workspace --all-targets --all-features --locked`
+    passes. *(Confirmed locally with Rust 1.87.0; MSRV raised from 1.85 by
+    ADR-0013.)*
   - Any CI configuration fixes are committed. *(The cargo-deny invocation was
     corrected: `--all-features` is set in `deny.toml`, not passed on the
     command line.)*
@@ -328,6 +338,67 @@ operations, protocol execution, custody, session engine, or proposed crate
 
 ---
 
+## Cross-phase sprint slice — Sprint 2: Vetted ML-KEM-768 provider integration
+
+This explicitly scoped slice was requested ahead of the nominal Phase 1/3
+provider gates to integrate one real, vetted FIPS 203 ML-KEM implementation and
+to make provider capability declarations honest. It adds only a pinned
+provider dependency behind the existing provider boundary, generic operation
+capability declarations, a direct ML-KEM-768 adapter, planning/simulation
+support for declared executable operations and unavailable-provider rejection,
+and tests/vectors/docs. It adds no protocol, peer authentication, key custody,
+key storage/serialization, hybrid combiner, KDF, session engine, or other
+proposed crate ([ADR-0012](adr/0012-ml-kem-provider-integration.md)).
+
+### PB-017 — Implement vetted ML-KEM-768 provider adapter and operation capabilities
+
+- **Status:** Done (Sprint 2) · **Priority:** P0 · **Depends on:** ADR-0003,
+  ADR-0012
+- **Acceptance criteria:**
+  - Provider library candidates are evaluated for maintenance, advisories,
+    FIPS 203 status, license, MSRV, randomness handling, platform support, and
+    FFI/`unsafe` exposure; the selected `ml-kem = 0.3.3` and direct
+    `zeroize = 1.9.2` are pinned in manifests/`Cargo.lock` and confined to
+    `pqc-pqc`; `pqc-core` remains dependency-free and `pqc-engine` contains no
+    ML-KEM-specific code. Local `cargo-deny` review found
+    `RUSTSEC-2026-0385` in transitive `ctutils` 0.4.2; `Cargo.lock` pins
+    fixed `ctutils` 0.4.9 and
+    [ADR-0013](adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md) records
+    the resulting MSRV rise to Rust 1.87.
+  - `pqc-pqc` exposes generic `ProviderOperation`, `ProviderOperations`, and
+    `AlgorithmOperationCapabilities` plus descriptor/provider operations
+    (`operation_capabilities`, `operations_for`, builders). Metadata-only
+    providers default to no operations.
+  - `pqc-pqc::ml_kem` implements `MlKem768Provider` with keypair generation,
+    validated public-key import/export, encapsulation, ciphertext validation,
+    decapsulation, typed errors, explicit availability with fail-closed
+    `ProviderUnavailable`, and opaque non-`Clone` redacted zeroizing secret
+    types with no production secret-key serialization API.
+  - Public-key lengths/encodings and ciphertext lengths are validated;
+    valid-length modified ciphertexts follow FIPS 203 implicit rejection;
+    fallible provider/OS randomness failures return `RandomnessUnavailable`.
+  - Non-default `test-vectors` helpers provide deterministic seed/fixed-`m`
+    inputs for known-answer tests with documented non-production warnings.
+  - Official NIST ACVP ML-KEM-768 keygen, encapsulation, decapsulation
+    (including implicit rejection), encapsulation-key-check, and
+    decapsulation-key-check fixtures are committed with provenance and pass;
+    negative tests cover malformed lengths/encodings, unavailable provider,
+    randomness-facing types, and no secret material in `Debug`/error output.
+  - `Engine` and `Orchestrator` reject unavailable providers, expose declared
+    `executable_operations` on `Selection` and `ExecutionPlan` only from the
+    selected available provider, canonicalize operation capabilities, and keep
+    metadata-only plans free of invented operations. Simulator traces and SDK
+    examples show the distinctions.
+  - ADRs, threat model, security invariants, architecture, README, SECURITY,
+    CONTRIBUTING, roadmap, references, and crate docs are updated without
+    production-readiness, audit, or quantum-resistance claims.
+  - Formatting, Clippy, workspace tests (with and without `test-vectors`), doc
+    tests, rustdoc, examples, MSRV 1.87 (raised from 1.85 by ADR-0013),
+    dependency isolation, and supply-chain checks (`cargo-deny check`) pass
+    locally; no push/deploy/publish is performed.
+
+---
+
 ## Phase 1 — Cryptographic substrate and provider-neutral integration
 
 **Phase gate:** accepted provider and naming ADR(s), recorded evaluation
@@ -337,7 +408,12 @@ quantum-resistance claims.
 
 ### PB-101 — Evaluate provider candidates across classical and post-quantum categories
 
-- **Status:** Planned · **Priority:** P0
+- **Status:** In progress (ML-KEM-only evaluation recorded in ADR-0012) · **Priority:** P0
+- **Progress:** [ADR-0012](adr/0012-ml-kem-provider-integration.md) evaluates
+  RustCrypto `ml-kem` releases, `libcrux-ml-kem`, and `pqcrypto` bindings for
+  the ML-KEM-768 Sprint 2 slice and records the pinned choice. Evaluation of
+  classical symmetric/asymmetric, KDF, signatures, other post-quantum
+  categories, and the complete coverage matrix remains pending.
 - **Acceptance criteria:**
   - Candidate ecosystems listed in [references.md](references.md) and any
     proposed additions are evaluated against all checklist criteria with dated

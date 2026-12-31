@@ -14,6 +14,12 @@ pub enum EngineError {
         /// The posture produced by the policy.
         posture: PolicyPosture,
     },
+    /// The provider declared itself unavailable; no algorithm from its catalog
+    /// may be selected.
+    ProviderUnavailable {
+        /// The unavailable provider identifier.
+        provider_id: String,
+    },
 }
 
 impl fmt::Display for EngineError {
@@ -24,6 +30,9 @@ impl fmt::Display for EngineError {
                     f,
                     "no active {family} algorithm satisfies posture {posture}"
                 )
+            }
+            Self::ProviderUnavailable { provider_id } => {
+                write!(f, "provider `{provider_id}` is unavailable")
             }
         }
     }
