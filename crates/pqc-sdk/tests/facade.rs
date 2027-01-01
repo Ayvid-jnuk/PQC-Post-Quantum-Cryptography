@@ -145,3 +145,58 @@ fn sdk_exposes_real_ml_dsa_provider_and_signature_operations() {
         "MlDsa65SigningKey(<redacted>)"
     );
 }
+
+#[test]
+fn sdk_exposes_real_x25519_provider_and_key_agreement_operations() {
+    let provider = X25519Provider::new();
+    let descriptor = provider.provider_descriptor();
+    assert_eq!(descriptor.provider_id(), "dalek-x25519");
+    let operations = descriptor.operations_for(&X25519Provider::algorithm_id());
+    assert!(operations.contains(ProviderOperation::KeyGeneration));
+    assert!(operations.contains(ProviderOperation::KeyAgreementPublicKeyImport));
+    assert!(operations.contains(ProviderOperation::KeyAgreementPublicKeyExport));
+    assert!(operations.contains(ProviderOperation::SharedSecretDerivation));
+    assert!(!operations.contains(ProviderOperation::Encapsulation));
+    assert!(!operations.contains(ProviderOperation::Signing));
+
+    let alice = provider.generate_keypair().unwrap();
+    let bob = provider.generate_keypair().unwrap();
+    let exported = provider.export_public_key(alice.public_key()).unwrap();
+    let imported = provider.import_public_key(&exported).unwrap();
+    assert_eq!(&imported, alice.public_key());
+    let shared = provider
+        .derive_shared_secret(bob.secret_key(), &imported)
+        .unwrap();
+    assert_eq!(shared.expose_secret().len(), 32);
+    assert_eq!(format!("{shared:?}"), "X25519SharedSecret(<redacted>)");
+    assert_eq!(
+        format!("{:?}", alice.secret_key()),
+        "X25519SecretKey(<redacted>)"
+    );
+}
+
+#[test]
+fn sdk_exposes_real_ed25519_provider_and_signature_operations() {
+    let provider = Ed25519Provider::new();
+    let descriptor = provider.provider_descriptor();
+    assert_eq!(descriptor.provider_id(), "dalek-ed25519");
+    let operations = descriptor.operations_for(&Ed25519Provider::algorithm_id());
+    assert!(operations.contains(ProviderOperation::KeyGeneration));
+    assert!(operations.contains(ProviderOperation::VerifyingKeyImport));
+    assert!(operations.contains(ProviderOperation::VerifyingKeyExport));
+    assert!(operations.contains(ProviderOperation::Signing));
+    assert!(operations.contains(ProviderOperation::Verification));
+    assert!(!operations.contains(ProviderOperation::SharedSecretDerivation));
+
+    let keypair = provider.generate_keypair().unwrap();
+    let exported = provider
+        .export_verifying_key(keypair.verifying_key())
+        .unwrap();
+    let imported = provider.import_verifying_key(&exported).unwrap();
+    let signature = provider.sign(keypair.signing_key(), b"message").unwrap();
+    provider.verify(&imported, b"message", &signature).unwrap();
+    assert_eq!(
+        format!("{:?}", keypair.signing_key()),
+        "Ed25519SigningKey(<redacted>)"
+    );
+}

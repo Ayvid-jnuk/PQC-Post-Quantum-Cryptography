@@ -13,7 +13,9 @@
   [ADR-0011](adr/0011-deterministic-orchestration-pipeline.md),
   [ADR-0012](adr/0012-ml-kem-provider-integration.md),
   [ADR-0013](adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md),
-  [ADR-0014](adr/0014-ml-dsa-provider-integration.md)
+  [ADR-0014](adr/0014-ml-dsa-provider-integration.md),
+  [ADR-0015](adr/0015-classical-provider-integration.md),
+  [ADR-0016](adr/0016-x25519-ml-kem-hybrid-composition.md)
 
 ## How to read this backlog
 
@@ -30,7 +32,7 @@ each capability is worked.
 | Adaptive orchestration | PB-005, PB-006, PB-007, PB-017, PB-018 | PB-104 | PB-207, PB-211 | PB-307, PB-309 | PB-408 | PB-501 | PB-601, PB-608 |
 | State and key evolution | PB-004 | — | PB-210, PB-211 | — | PB-401, PB-402, PB-405, PB-407, PB-409 | PB-508 | PB-601, PB-608 |
 | Temporal coordination | PB-004, PB-010, PB-015 | — | PB-209, PB-211 | — | PB-406 | PB-501, PB-503, PB-506 | PB-601, PB-608 |
-| Classical + PQC integration | PB-002, PB-003, PB-017, PB-018 | PB-101, PB-102, PB-103, PB-104, PB-105, PB-106 | PB-203 | PB-301, PB-302, PB-303, PB-304, PB-308 | — | PB-505, PB-508 | PB-601, PB-602 |
+| Classical + PQC integration | PB-002, PB-003, PB-017, PB-018, PB-019 | PB-101, PB-102, PB-103, PB-104, PB-105, PB-106 | PB-203 | PB-301, PB-302, PB-303, PB-304, PB-308 | — | PB-505, PB-508 | PB-601, PB-602 |
 | Agility and security policy | PB-002, PB-005 | PB-106, PB-107 | PB-206, PB-211 | PB-309 | — | PB-501, PB-505, PB-508 | PB-609 |
 | Session lifecycle and recovery | — | — | PB-208, PB-211 | PB-305 | PB-403, PB-405, PB-408 | PB-506, PB-507, PB-509 | PB-601, PB-608 |
 | Simulation, benchmarking, adversarial evaluation | PB-007, PB-008 | PB-107 | PB-204 | PB-303, PB-304 | PB-402 | PB-503 | PB-601 to PB-609 |
@@ -48,6 +50,10 @@ each capability is worked.
 - **Done (Sprint 3):** implemented, tested, and documented in the explicitly
   scoped cross-phase Sprint 3 slice: vetted ML-DSA-65 signature provider
   adapter and signature operation capabilities (PB-018).
+- **Done (Sprint 4):** implemented, tested, and documented in the explicitly
+  scoped cross-phase Sprint 4 slice: vetted X25519 and Ed25519 classical
+  provider adapters, key-agreement operation vocabulary, and design-only
+  X25519 + ML-KEM hybrid research (PB-019, ADR-0015, ADR-0016).
 - **In progress:** partially implemented with remaining criteria recorded.
 - **Blocked:** cannot proceed in the current environment; reason recorded.
 - **Planned:** not started.
@@ -459,6 +465,77 @@ interface, hybrid combiner, KDF, session engine, or other proposed crate
 
 ---
 
+## Cross-phase sprint slice — Sprint 4: Vetted classical provider integration
+
+This explicitly scoped slice was requested ahead of the nominal Phase 1/3
+provider gates to integrate vetted classical X25519 key-agreement and Ed25519
+signature adapters alongside the post-quantum providers, extend provider
+capability discovery for key-agreement operations, and record hybrid
+composition research without implementing it. It adds only pinned provider
+dependencies behind the existing provider boundary, key-agreement operation
+vocabulary, direct X25519/Ed25519 adapters, SDK/example/docs updates,
+RFC 7748/RFC 8032 vectors and tests, and design-only X25519 + ML-KEM hybrid
+research. It adds no protocol, peer authentication, trust/identity binding, key
+custody, key storage/serialization, symmetric/KDF adapter, hybrid combiner,
+session engine, or other proposed crate
+([ADR-0015](adr/0015-classical-provider-integration.md),
+[ADR-0016](adr/0016-x25519-ml-kem-hybrid-composition.md)).
+
+### PB-019 — Implement vetted X25519 and Ed25519 provider adapters and key-agreement capabilities
+
+- **Status:** Done (Sprint 4) · **Priority:** P0 · **Depends on:** ADR-0003,
+  ADR-0015, ADR-0016
+- **Acceptance criteria:**
+  - Classical provider candidates are evaluated for maintenance, advisories,
+    license, MSRV, randomness handling, FFI/`unsafe` exposure, and standards
+    coverage in [ADR-0015](adr/0015-classical-provider-integration.md); pinned
+    `x25519-dalek = 3.0.0` with `static_secrets` and `ed25519-dalek = 3.0.0`
+    with default features, plus direct fallible `getrandom = 0.4.4`, are
+    confined to `pqc-pqc`; no MSRV change is required; `pqc-core` remains
+    dependency-free and `pqc-engine` contains no X25519/Ed25519-specific code.
+  - `ProviderOperation` appends `KeyAgreementPublicKeyImport`,
+    `KeyAgreementPublicKeyExport`, and `SharedSecretDerivation` while preserving
+    existing operation names, ordering, and labels; `ProviderOperations` holds
+    the twelve bits; existing adapters keep their declared subsets and
+    metadata-only providers still declare none.
+  - `pqc-pqc::x25519` implements `X25519Provider` with key generation,
+    validated public-key import/export, shared-secret derivation, typed
+    errors, explicit availability with fail-closed `ProviderUnavailable`,
+    non-contributory/low-order rejection, and opaque non-`Clone` redacted
+    zeroizing secret-key/shared-secret/keypair types with explicit exposure and
+    no production secret-key serialization API.
+  - `pqc-pqc::ed25519` implements `Ed25519Provider` with key generation,
+    validated verifying-key import/export, pure deterministic signing,
+    validated signature import, strict verification, typed errors, explicit
+    availability with fail-closed `ProviderUnavailable`, and opaque non-`Clone`
+    redacted zeroizing signing-key/keypair types with no production secret-key
+    serialization API.
+  - Key generation uses fallible OS randomness and maps failures to
+    `RandomnessUnavailable`; non-default `test-vectors` helpers provide
+    deterministic seed/secret-byte inputs with non-production warnings; default
+    tests exercise random APIs.
+  - Official RFC 7748 X25519 and RFC 8032 Ed25519 fixtures are committed with
+    recorded provenance and pass; negative tests cover malformed lengths,
+    low-order/non-contributory X25519 inputs, weak/small-order signature
+    verification rejection, unavailable-provider and randomness failures, and
+    secret redaction.
+  - `Engine`/`Orchestrator` planning and discovery handle the real classical
+    adapters alongside ML-KEM-768 and ML-DSA-65 without algorithm-specific
+    logic; SDK re-exports, facade tests, and a runnable
+    `classical_providers` example cover direct use and declared capabilities.
+  - [ADR-0016](adr/0016-x25519-ml-kem-hybrid-composition.md) records X-Wing
+    research, exact inputs/outputs, limitations, and review gates as
+    design-only work with no combiner/KDF implementation.
+  - ADRs, threat model, security invariants, architecture, README, SECURITY,
+    CONTRIBUTING, roadmap, references, protocol design notes, and crate docs
+    are updated without production-readiness, audit, or quantum-resistance
+    claims.
+  - Formatting, Clippy, workspace tests (with and without features), doc tests,
+    rustdoc, examples, MSRV 1.87, dependency isolation, and `cargo-deny check`
+    pass locally; no push/deploy/publish is performed.
+
+---
+
 ## Phase 1 — Cryptographic substrate and provider-neutral integration
 
 **Phase gate:** accepted provider and naming ADR(s), recorded evaluation
@@ -468,16 +545,20 @@ quantum-resistance claims.
 
 ### PB-101 — Evaluate provider candidates across classical and post-quantum categories
 
-- **Status:** In progress (ML-KEM and ML-DSA evaluations recorded in ADR-0012 and ADR-0014) · **Priority:** P0
+- **Status:** In progress (ML-KEM, ML-DSA, and X25519/Ed25519 evaluations recorded in ADR-0012, ADR-0014, and ADR-0015) · **Priority:** P0
 - **Progress:** [ADR-0012](adr/0012-ml-kem-provider-integration.md) evaluates
   RustCrypto `ml-kem` releases, `libcrux-ml-kem`, and `pqcrypto` bindings for
-  the ML-KEM-768 Sprint 2 slice, and
+  the ML-KEM-768 Sprint 2 slice;
   [ADR-0014](adr/0014-ml-dsa-provider-integration.md) evaluates
   RustCrypto `ml-dsa`, `libcrux-ml-dsa`, PQClean/legacy bindings, and the
-  custom-implementation alternative for the ML-DSA-65 Sprint 3 slice, recording
-  the pinned choices. Evaluation of classical symmetric/asymmetric, KDF, other
-  post-quantum categories/parameter sets, and the complete coverage matrix
-  remains pending.
+  custom-implementation alternative for the ML-DSA-65 Sprint 3 slice; and
+  [ADR-0015](adr/0015-classical-provider-integration.md) evaluates
+  `x25519-dalek`, `ed25519-dalek`, direct `curve25519-dalek` assembly,
+  FFI-backed alternatives, and custom implementation for the Sprint 4
+  classical provider slice. [ADR-0016](adr/0016-x25519-ml-kem-hybrid-composition.md)
+  records X-Wing research for future hybrid evaluation only. Evaluation of
+  classical symmetric, hash/KDF, other post-quantum categories/parameter sets,
+  and the complete coverage matrix remains pending.
 - **Acceptance criteria:**
   - Candidate ecosystems listed in [references.md](references.md) and any
     proposed additions are evaluated against all checklist criteria with dated
@@ -518,7 +599,12 @@ quantum-resistance claims.
 
 ### PB-104 — Specify operation-level adapter requirements
 
-- **Status:** Planned · **Priority:** P0 · **Depends on:** PB-102
+- **Status:** In progress (adapter requirements recorded in ADR-0012, ADR-0014, and ADR-0015 for KEM, signature, and key-agreement operations; AEAD and hash/KDF requirements remain pending) · **Priority:** P0 · **Depends on:** PB-102
+- **Progress:** ADR-0012 (ML-KEM), ADR-0014 (ML-DSA), and ADR-0015
+  (X25519/Ed25519) record operation-level requirements for opaque secret types,
+  zeroization, typed errors, input validation, no silent fallback, approved
+  randomness, and deterministic test-only helpers. Requirements for classical
+  AEAD and hash/KDF operations are still to be defined.
 - **Acceptance criteria:**
   - A design document or ADR defines requirements for classical and
     post-quantum KEM, signature, key agreement, AEAD, and hash/KDF operations
@@ -533,7 +619,12 @@ quantum-resistance claims.
 
 ### PB-105 — Update the threat model for selected providers
 
-- **Status:** Planned · **Priority:** P1 · **Depends on:** PB-102
+- **Status:** In progress (threat model updated for ML-KEM-768, ML-DSA-65, X25519, and Ed25519 in ADR-0012/ADR-0014/ADR-0015; symmetric/KDF and hybrid provider risks remain pending) · **Priority:** P1 · **Depends on:** PB-102
+- **Progress:** T-03, T-04, T-05, T-06, T-08, T-11 to T-13, T-16, T-21 to
+  T-24 and the adapter assumptions were updated as the pinned ML-KEM-768,
+  ML-DSA-65, X25519, and Ed25519 slices landed, including advisory history,
+  secret-handling limits, raw shared-secret boundaries, and design-only hybrid
+  research. Additional providers need the same review.
 - **Acceptance criteria:**
   - Threat model T-03, T-04, T-05, T-08, T-13, T-21, and T-22 are updated with
     provider-specific risks and residual gaps.
@@ -559,7 +650,12 @@ quantum-resistance claims.
 
 ### PB-107 — Define provider conformance and validation evidence requirements
 
-- **Status:** Planned · **Priority:** P0 · **Depends on:** PB-102
+- **Status:** In progress (per-adapter vector provenance and negative tests recorded for ML-KEM-768, ML-DSA-65, X25519, and Ed25519; cross-provider requirements and platform coverage remain pending) · **Priority:** P0 · **Depends on:** PB-102
+- **Progress:** `crates/pqc-pqc/tests/vectors/PROVENANCE.md` records RFC 7748,
+  RFC 8032, and NIST ACVP fixture sources, retrieval dates, transforms, and hashes,
+  and the adapters include negative and failure-semantics tests. Formal
+  cross-provider conformance requirements and a platform matrix remain to be
+  written.
 - **Acceptance criteria:**
   - Requirements define authoritative known-answer vector sources, negative and
     boundary tests, provenance/licensing records, failure-semantics tests, and

@@ -8,7 +8,9 @@
   [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md),
   [ADR-0008](adr/0008-temporal-coordination-as-public-input.md),
   [ADR-0012](adr/0012-ml-kem-provider-integration.md),
-  [ADR-0014](adr/0014-ml-dsa-provider-integration.md)
+  [ADR-0014](adr/0014-ml-dsa-provider-integration.md),
+  [ADR-0015](adr/0015-classical-provider-integration.md),
+  [ADR-0016](adr/0016-x25519-ml-kem-hybrid-composition.md)
 
 ## Purpose and status
 
@@ -16,8 +18,8 @@ The project brief requires documentation of protocol design. At this stage,
 PQC has **no protocol design**. The current foundation implements metadata
 selection, metadata state, deterministic temporal coordination, a
 metadata-only single-request orchestration pipeline, a direct ML-KEM-768
-provider adapter, and a direct ML-DSA-65 signature adapter; it has no protocol,
-session engine, or key custody.
+provider adapter, a direct ML-DSA-65 signature adapter, and direct X25519 and
+Ed25519 classical adapters; it has no protocol, session engine, or key custody.
 
 Protocols are one component of a broader vision: adaptive cryptographic
 orchestration across classical and post-quantum cryptography, with state and
@@ -37,13 +39,21 @@ evaluation, not endorsements or commitments.
 Implementing an encryption or key-exchange protocol before the surrounding
 work is done would create avoidable risk:
 
-1. **Provider reality is mostly unknown.** Direct ML-KEM-768 and ML-DSA-65
-   adapters are backed by pinned `ml-kem = 0.3.3` and `ml-dsa = 0.1.3`
+1. **Provider reality is incomplete.** Direct ML-KEM-768 and ML-DSA-65
+   adapters are backed by pinned `ml-kem = 0.3.3` and `ml-dsa = 0.1.3`, and
+   direct X25519 and Ed25519 adapters are backed by pinned
+   `x25519-dalek = 3.0.0` and `ed25519-dalek = 3.0.0`
    ([ADR-0012](adr/0012-ml-kem-provider-integration.md),
-   [ADR-0014](adr/0014-ml-dsa-provider-integration.md)), but broader provider
-   evaluation is incomplete and no classical, hybrid, or protocol provider set
-   has been selected. Operation boundaries depend on library APIs, error
-   semantics, secret handling, and platform support.
+   [ADR-0014](adr/0014-ml-dsa-provider-integration.md),
+   [ADR-0015](adr/0015-classical-provider-integration.md)), but broader
+   provider evaluation is incomplete: no classical symmetric/AEAD or hash/KDF
+   adapter, reviewed hybrid combiner, or protocol provider set has been
+   selected. X25519 + ML-KEM hybrid composition (for example X-Wing) is
+   research/design only in
+   [ADR-0016](adr/0016-x25519-ml-kem-hybrid-composition.md); no combiner or
+   KDF is implemented. Raw X25519 shared secrets are not protocol keys without
+   a reviewed derivation design. Operation boundaries depend on library APIs,
+   error semantics, secret handling, and platform support.
 2. **Threat model is initial.** Assets, trust boundaries, and failure modes for
    real deployments have not been reviewed by independent experts.
 3. **Policy model is minimal.** The current `SecurityContext` and

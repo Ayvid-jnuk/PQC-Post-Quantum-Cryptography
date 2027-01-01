@@ -15,7 +15,9 @@
   [0011](adr/0011-deterministic-orchestration-pipeline.md),
   [0012](adr/0012-ml-kem-provider-integration.md),
   [0013](adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md),
-  [0014](adr/0014-ml-dsa-provider-integration.md)
+  [0014](adr/0014-ml-dsa-provider-integration.md),
+  [0015](adr/0015-classical-provider-integration.md),
+  [0016](adr/0016-x25519-ml-kem-hybrid-composition.md)
 
 ## Purpose of this document
 
@@ -43,7 +45,7 @@ and not the organizing principle for every layer.
 | **Adaptive cryptographic orchestration** | Compile policy, context, state, time, and intent into explicit, deterministic plans; coordinate approved operations, sessions, and recovery without executing primitives in planning code | One-step selection and deterministic single-request orchestration pipeline implemented in `pqc-engine`, including unavailable-provider rejection and declared executable operations; multi-step orchestration and plan binding proposed | `pqc-engine` (orchestration planning), proposed `pqc-session`, `pqc-protocol` |
 | **Cryptographic state and key evolution** | Non-secret records and planning for key versions, lineage, purposes, rotation, retirement, revocation, compromise propagation, and re-protection | Minimal record + status machine implemented in `pqc-state`; evolution model proposed | `pqc-state` (records/storage contract), proposed `pqc-lifecycle` |
 | **Temporal coordination** | Deterministic evaluation of effective dates, validity windows, cryptoperiods, rotation/rekey schedules, session lifetimes, deadlines, and grace periods using public time input | Deterministic `pqc-time` windows, epochs, schedules, grace periods, and fail-closed clock validation; temporal policy evaluation in `pqc-engine`; temporal simulation traces in `pqc-sim` | `pqc-time`; lifecycle/session consumers via `pqc-engine`, future `pqc-lifecycle`, `pqc-session` |
-| **Classical and post-quantum integration** | One provider boundary for classical symmetric/asymmetric algorithms, KDFs, post-quantum algorithms, and approved hybrid constructions | Metadata catalog accepts `Classical`, `PostQuantum`, and `Hybrid` classes; generic operation-capability declarations; direct pinned RustCrypto ML-KEM-768 adapter in `pqc-pqc::ml_kem` (ADR-0012); direct pinned RustCrypto ML-DSA-65 signature adapter in `pqc-pqc::ml_dsa` (ADR-0014); no classical/hybrid adapters or protocol use | `pqc-pqc` today; provider-neutral rename/split to be decided in Phase 1 |
+| **Classical and post-quantum integration** | One provider boundary for classical symmetric/asymmetric algorithms, KDFs, post-quantum algorithms, and approved hybrid constructions | Metadata catalog accepts `Classical`, `PostQuantum`, and `Hybrid` classes; generic operation-capability declarations; direct pinned RustCrypto ML-KEM-768 adapter in `pqc-pqc::ml_kem` (ADR-0012) and ML-DSA-65 signature adapter in `pqc-pqc::ml_dsa` (ADR-0014); direct pinned X25519 key-agreement and Ed25519 signature adapters in `pqc-pqc::x25519` and `pqc-pqc::ed25519` (ADR-0015); design-only X25519 + ML-KEM hybrid research (ADR-0016); no symmetric/KDF adapter, hybrid implementation, or protocol use | `pqc-pqc` today; provider-neutral rename/split to be decided in Phase 1 |
 | **Algorithm agility and security policy** | Explicit postures, deterministic ordering, no hidden defaults or silent fallback, versioned policy inputs, deprecation and migration planning | `Policy` trait, five postures including `HybridPreferred`, deterministic selection and orchestration eligibility, active-only filtering, and explicit rejection reasons implemented | `pqc-core` (policy vocabulary), `pqc-engine` (evaluation), `pqc-sdk` facade |
 | **Session lifecycle and compromise recovery** | State machine and plans for establishment, active use, rekey, expiry, close, failure, containment, recovery, and re-establishment | Not implemented; no session types exist | Proposed `pqc-session`, with `pqc-protocol`, `pqc-lifecycle`, `pqc-custody`, `pqc-time` |
 | **Simulation, benchmarking, and adversarial evaluation** | Deterministic what-if simulation; reproducible measurement of real implementations; adversarial scenario corpus and review | Deterministic selection, temporal, and orchestration-pipeline simulation with structured traces, plus fixtures, implemented | `pqc-sim` and `pqc-testkit` expand; proposed `pqc-bench`; evaluation program spans all layers |
@@ -104,11 +106,11 @@ changing current behavior.
 | Crate | Layer | Allowed dependencies | Current responsibility |
 | --- | --- | --- | --- |
 | `pqc-core` | Domain | **none** | IDs, metadata, context, postures, cryptographic request vocabulary, validation errors |
-| `pqc-pqc` | Provider boundary | `pqc-core`; pinned `ml-kem = 0.3.3`, `ml-dsa = 0.1.3`, `zeroize = 1.9.2` | Provider catalog trait, explicit availability, operation-capability declarations, provider descriptors, and the direct ML-KEM-768 and ML-DSA-65 adapters |
+| `pqc-pqc` | Provider boundary | `pqc-core`; pinned `ml-kem = 0.3.3`, `ml-dsa = 0.1.3`, `x25519-dalek = 3.0.0`, `ed25519-dalek = 3.0.0`, `getrandom = 0.4.4`, `zeroize = 1.9.2` | Provider catalog trait, explicit availability, operation-capability declarations, provider descriptors, and the direct ML-KEM-768, ML-DSA-65, X25519, and Ed25519 adapters |
 | `pqc-state` | State | `pqc-core` | Metadata-only key records, lifecycle rules, store contract |
 | `pqc-time` | Temporal | `pqc-core` | Deterministic clock-free timestamps, durations, windows, epochs, schedules, and fail-closed temporal validation |
 | `pqc-engine` | Orchestration | `pqc-core`, `pqc-pqc`, `pqc-state`, `pqc-time` | Policy evaluation, temporal policy evaluation, deterministic selection, and single-request orchestration pipeline with plans, declared executable operations, availability rejection, and rejection reasons; no algorithm-specific code |
-| `pqc-sdk` | Facade | `pqc-core`, `pqc-pqc`, `pqc-state`, `pqc-time`, `pqc-engine` | Re-exports (including ML-KEM and ML-DSA adapters and capability types) and common prelude; no added logic |
+| `pqc-sdk` | Facade | `pqc-core`, `pqc-pqc`, `pqc-state`, `pqc-time`, `pqc-engine` | Re-exports (including ML-KEM, ML-DSA, X25519, and Ed25519 adapters and capability types) and common prelude; no added logic |
 | `pqc-sim` | Simulation | `pqc-core`, `pqc-pqc`, `pqc-time`, `pqc-engine` | Deterministic static, temporal, and orchestration-pipeline scenario runner with structured traces, including declared operations |
 | `pqc-testkit` | Test support | `pqc-core`, `pqc-pqc` | Metadata-only test provider and fixture helpers, including declared availability; declares no operations; not production code |
 
@@ -122,11 +124,13 @@ changing current behavior.
 3. **The provider boundary owns all third-party cryptographic libraries.**
    `pqc-pqc` is the current boundary for classical, post-quantum, hybrid, and
    symmetric provider metadata and adapters. Third-party cryptography is
-   currently confined there to pinned `ml-kem = 0.3.3`, `ml-dsa = 0.1.3`, and
+   currently confined there to pinned `ml-kem = 0.3.3`, `ml-dsa = 0.1.3`,
+   `x25519-dalek = 3.0.0`, `ed25519-dalek = 3.0.0`, `getrandom = 0.4.4`, and
    `zeroize = 1.9.2` plus locked transitive crates
    ([ADR-0012](adr/0012-ml-kem-provider-integration.md),
    [ADR-0013](adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md),
-   [ADR-0014](adr/0014-ml-dsa-provider-integration.md)).
+   [ADR-0014](adr/0014-ml-dsa-provider-integration.md),
+   [ADR-0015](adr/0015-classical-provider-integration.md)).
    Despite the
    historical name, it is not PQC-only; a rename/split to a provider-neutral
    boundary is a Phase 1 decision
@@ -137,8 +141,8 @@ changing current behavior.
 6. **`pqc-engine` plans and orchestrates; it does not implement cryptography.**
    It evaluates policy, filters and ranks declared metadata, reports declared
    executable operations, and is the proposed home of deterministic
-   orchestration planning. It contains no ML-KEM/ML-DSA-specific types,
-   imports, or algorithm logic.
+   orchestration planning. It contains no provider-specific types, imports, or
+   algorithm logic.
 7. **`pqc-sdk` adds no behavior.** It is a convenience and stability boundary.
 8. **`pqc-sim`, `pqc-bench`, and `pqc-testkit` are non-production aids.** They
    must never be reachable from production cryptography paths.
@@ -198,7 +202,9 @@ The provider boundary has a generic operation-capability vocabulary:
 
 - `ProviderOperation` names `KeyGeneration`, `EncapsulationKeyImport`,
   `EncapsulationKeyExport`, `Encapsulation`, and `Decapsulation`, followed by
-  `VerifyingKeyImport`, `VerifyingKeyExport`, `Signing`, and `Verification`.
+  `VerifyingKeyImport`, `VerifyingKeyExport`, `Signing`, and `Verification`,
+  followed by `KeyAgreementPublicKeyImport`, `KeyAgreementPublicKeyExport`,
+  and `SharedSecretDerivation` (twelve operations total).
 - `ProviderOperations` is a deterministic operation set with declaration-order
   iteration/display.
 - `AlgorithmOperationCapabilities` associates an algorithm identifier with
@@ -216,12 +222,16 @@ may retain declarations in descriptors but are rejected before selection.
 
 No generic operation-level trait exists yet: defining one before broader
 provider evaluation and protocol design would freeze an API around an
-unvalidated model. The ML-KEM-768 and ML-DSA-65 adapters instead expose
-concrete, typed methods in `pqc-pqc::ml_kem` and `pqc-pqc::ml_dsa`; `pqc-core`
-and `pqc-engine` contain no algorithm-specific types or behavior. Each adapter
+unvalidated model. The ML-KEM-768, ML-DSA-65, X25519, and Ed25519 adapters
+instead expose concrete, typed methods in `pqc-pqc::ml_kem`,
+`pqc-pqc::ml_dsa`, `pqc-pqc::x25519`, and `pqc-pqc::ed25519`; `pqc-core` and
+`pqc-engine` contain no algorithm-specific types or behavior. Each adapter
 declares only its own operation subset: ML-KEM declares the five KEM
-operations, and ML-DSA declares `KeyGeneration`, `VerifyingKeyImport`,
-`VerifyingKeyExport`, `Signing`, and `Verification`.
+operations; ML-DSA declares `KeyGeneration`, `VerifyingKeyImport`,
+`VerifyingKeyExport`, `Signing`, and `Verification`; X25519 declares
+`KeyGeneration`, `KeyAgreementPublicKeyImport`, `KeyAgreementPublicKeyExport`,
+and `SharedSecretDerivation`; and Ed25519 declares `KeyGeneration`,
+`VerifyingKeyImport`, `VerifyingKeyExport`, `Signing`, and `Verification`.
 
 #### ML-KEM-768 adapter (`pqc-pqc::ml_kem`)
 
@@ -308,6 +318,80 @@ trust/identity binding, key storage/custody, or a protocol.
 `MlDsa65Provider::new()` is available by default;
 `unavailable()`/`with_availability(...)` allow explicit unavailability in
 tests and orchestration fixtures.
+
+#### X25519 adapter (`pqc-pqc::x25519`)
+
+`X25519Provider` declares algorithm `x25519`, provider identity
+`dalek-x25519`, family `KeyAgreement`, class `Classical`, no declared category,
+status `Active`, and the four key-agreement operations listed above. It
+delegates RFC 7748 operations to pinned `x25519-dalek = 3.0.0` (with
+`static_secrets`):
+
+- `generate_keypair()` obtains 32 bytes of fallible OS randomness through
+  direct `getrandom::fill`; failure maps to
+  `X25519Error::RandomnessUnavailable`, and temporary secret bytes are
+  zeroized.
+- `import_public_key(&[u8])` validates exact 32-byte length; all 32-byte
+  strings are accepted at import because X25519 public keys are encoded
+  coordinates. `export_public_key(...)` returns canonical bytes.
+- `derive_shared_secret(&X25519SecretKey, &X25519PublicKey)` delegates
+  Diffie-Hellman to the provider and fails closed with
+  `X25519Error::NonContributorySharedSecret` for low-order/non-contributory
+  peer keys (including an all-zero result). The returned
+  `X25519SharedSecret` is a raw shared secret, not a finished key.
+- Every operation checks declared availability first and fails closed with
+  `X25519Error::ProviderUnavailable`.
+
+`X25519SecretKey` and `X25519SharedSecret` are opaque, non-`Clone`, redacted
+in `Debug`, expose no production secret-key serialization, and zeroize on drop;
+`X25519SharedSecret` exposes bytes only through `expose_secret()`.
+`X25519KeyPair` is non-`Clone` and redacts its secret key; `X25519PublicKey` is
+a cloneable public byte wrapper. Errors contain no secret values.
+
+A non-default `test-vectors` feature exposes `keypair_from_secret_bytes` for
+RFC 7748 known-answer tests only, with a non-production warning. The adapter
+provides no key derivation, hybrid combiner, protocol, X448 support, or key
+custody/storage.
+
+#### Ed25519 adapter (`pqc-pqc::ed25519`)
+
+`Ed25519Provider` declares algorithm `ed25519`, provider identity
+`dalek-ed25519`, family `Signature`, class `Classical`, no declared category,
+status `Active`, and the five signature operations. It delegates RFC 8032
+pure Ed25519 operations to pinned `ed25519-dalek = 3.0.0`:
+
+- `generate_keypair()` obtains a 32-byte seed with fallible OS randomness
+  through direct `getrandom::fill`; failure maps to
+  `Ed25519Error::RandomnessUnavailable`, and temporary seed bytes are zeroized.
+- `import_verifying_key(&[u8])` validates exact 32-byte length and compressed
+  Edwards point decoding (`InvalidVerifyingKeyLength` /
+  `InvalidVerifyingKeyEncoding`); `export_verifying_key(...)` returns
+  canonical bytes.
+- `sign(...)` produces pure RFC 8032 Ed25519 signatures, which are
+  deterministic by specification and consume no per-signature randomness;
+  provider signing failure maps to `SigningFailed`.
+- `import_signature(&[u8])` validates exact 64-byte length only; `verify(...)`
+  uses strict verification, rejecting weak/small-order keys and `R` values,
+  non-canonical `S`, and failed signature equations with `InvalidSignature`.
+- Every operation checks declared availability first and fails closed with
+  `Ed25519Error::ProviderUnavailable`.
+
+`Ed25519SigningKey` and `Ed25519KeyPair` are non-`Clone`, redact secret
+material in `Debug`, expose no signing-key/seed serialization, and zeroize on
+drop. `Ed25519VerifyingKey` and `Ed25519Signature` are cloneable public byte
+wrappers. A non-default `test-vectors` feature exposes
+`generate_keypair_from_seed` for RFC 8032 known-answer tests only, with a
+non-production warning. The adapter provides no pre-hash/context variants,
+PKCS#8/key storage, trust/identity binding, or protocol.
+
+X25519 + ML-KEM hybrid composition is documented as research/design only in
+[ADR-0016](adr/0016-x25519-ml-kem-hybrid-composition.md); no combiner, KDF, or
+hybrid adapter is implemented.
+
+Classical adapter conformance fixtures (RFC 7748 and RFC 8032) live under
+`crates/pqc-pqc/tests/vectors/` with recorded provenance in `PROVENANCE.md`.
+Passing them is conformance evidence for tested cases only, not an audit,
+side-channel assessment, or production-readiness claim.
 
 ### 3. Metadata state (`pqc-state`)
 
@@ -428,13 +512,13 @@ plans to actual operations remains PB-309.
 
 ### 5. Public facade (`pqc-sdk`)
 
-Re-exports the workspace surface, including the ML-KEM-768 and ML-DSA-65
-adapters, operation-capability vocabulary, and plans/selections with
-`executable_operations`, plus a `prelude` module. No additional behavior. The
-`ml_kem_provider` and `ml_dsa_provider` examples demonstrate the direct
-provider adapters and the distinction between metadata-only providers, declared
-capability, declared availability, and executable operations. The API is
-pre-1.0 and unstable.
+Re-exports the workspace surface, including the ML-KEM-768, ML-DSA-65,
+X25519, and Ed25519 adapters, operation-capability vocabulary, and
+plans/selections with `executable_operations`, plus a `prelude` module. No
+additional behavior. The `ml_kem_provider`, `ml_dsa_provider`, and
+`classical_providers` examples demonstrate the direct provider adapters and
+the distinction between metadata-only providers, declared capability, declared
+availability, and executable operations. The API is pre-1.0 and unstable.
 
 ### 6. Simulation (`pqc-sim`)
 
@@ -556,9 +640,13 @@ implemented in the workspace ([ADR-0010](adr/0010-deterministic-temporal-coordin
 the single-request orchestration pipeline lives in `pqc-engine`
 ([ADR-0011](adr/0011-deterministic-orchestration-pipeline.md)), the direct
 pinned ML-KEM-768 adapter lives in `pqc-pqc::ml_kem`
-([ADR-0012](adr/0012-ml-kem-provider-integration.md)), and the direct pinned
+([ADR-0012](adr/0012-ml-kem-provider-integration.md)), the direct pinned
 ML-DSA-65 adapter lives in `pqc-pqc::ml_dsa`
-([ADR-0014](adr/0014-ml-dsa-provider-integration.md)); the other proposed
+([ADR-0014](adr/0014-ml-dsa-provider-integration.md)), and the direct pinned
+X25519 and Ed25519 adapters live in `pqc-pqc::x25519` and `pqc-pqc::ed25519`
+([ADR-0015](adr/0015-classical-provider-integration.md)); hybrid X25519 +
+ML-KEM composition remains design-only research
+([ADR-0016](adr/0016-x25519-ml-kem-hybrid-composition.md)). The other proposed
 crates are not and may only be added through their phase gates and design ADRs.
 
 ```mermaid
@@ -595,7 +683,7 @@ flowchart TD
 
     CUSTODY --> BACKEND[OS keystore / HSM / caller callback]
 
-    PROVIDER --> LIBS[Vetted libraries<br/>pinned ml-kem 0.3.3 and ml-dsa 0.1.3 today;<br/>future classical, symmetric, PQC, hybrid]
+    PROVIDER --> LIBS[Vetted libraries<br/>pinned ml-kem 0.3.3, ml-dsa 0.1.3,<br/>x25519-dalek 3.0.0, ed25519-dalek 3.0.0 today;<br/>future symmetric, KDF, PQC, hybrid]
 
     SIM[pqc-sim<br/>deterministic simulation] -.-> ENGINE
     SIM -.-> TIME
@@ -765,11 +853,11 @@ address:
 - **Testing:** standard known-answer tests, negative tests, property tests, and
   fuzzing of parsing surfaces.
 
-The current ML-KEM-768 and ML-DSA-65 adapters begin to implement these
-expectations for two providers (validation, opaque redacted secret types,
-zeroization, fail-closed errors, NIST ACVP tests). They remain requirements to
-design and review against for broader providers and future execution paths, not
-blanket claims of security.
+The current ML-KEM-768, ML-DSA-65, X25519, and Ed25519 adapters implement
+these expectations for four providers (validation, opaque redacted secret
+types, zeroization, fail-closed errors, NIST ACVP or RFC conformance tests).
+They remain requirements to design and review against for broader providers
+and future execution paths, not blanket claims of security.
 
 ## Determinism and purity
 
@@ -780,11 +868,13 @@ respect to external systems:
   `pqc-sim` perform no I/O, networking, thread spawning, async runtime use,
   system clock reads, or randomness use.
 - `pqc-pqc` metadata/capability declarations and provider descriptor snapshots
-  are deterministic. Its direct ML-KEM-768 and ML-DSA-65 operations are explicit
-  edge calls that may read OS randomness through the providers (`try_generate`,
-  fallible `B32` generation, and fallible hedged signing randomness); failure is
-  typed and fail-closed. Deterministic seed/fixed-randomness helpers for either
-  adapter are non-default `test-vectors` APIs for tests only.
+  are deterministic. Its direct ML-KEM-768, ML-DSA-65, X25519, and Ed25519
+  operations are explicit edge calls that may read OS randomness for key
+  generation (and ML-KEM encapsulation / ML-DSA hedged signing) through the
+  providers or direct fallible `getrandom::fill`; Ed25519 pure signing is
+  deterministic per RFC 8032. Failures are typed and fail-closed.
+  Deterministic seed/fixed-randomness helpers for these adapters are
+  non-default `test-vectors` APIs for tests only.
 - The in-memory store mutates only caller-owned memory.
 - Timing-independent planning tests rely on fixed inputs; randomness-dependent
   adapter tests assert relationships (round trips, implicit rejection) rather
@@ -829,8 +919,11 @@ planning path so that planning, policy, and simulation remain reproducible.
 8. What is the boundary between `pqc-state` metadata, proposed `pqc-lifecycle`
    planning, and proposed `pqc-custody` handles?
 9. Which provider ecosystem(s) meet the evaluation bar for the remaining
-   classical and PQC adapters, and how should the ML-KEM-768/ML-DSA-65
-   evaluation/vector-provenance approach (ADR-0012, ADR-0014) generalize?
+   classical symmetric/KDF and PQC adapters, and how should the
+   ML-KEM-768/ML-DSA-65/X25519/Ed25519 evaluation and vector-provenance
+   approach (ADR-0012, ADR-0014, ADR-0015) generalize? Should a future hybrid
+   slice pursue the design-only X-Wing research in ADR-0016 after provider,
+   SHA-3/KDF, and review gates?
 10. How should benchmarking and adversarial evaluation results be recorded so
     they inform decisions without being mistaken for security assurance?
 

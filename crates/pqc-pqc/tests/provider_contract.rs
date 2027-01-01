@@ -126,3 +126,53 @@ fn explicit_descriptors_preserve_operation_capabilities() {
         ProviderOperations::all()
     );
 }
+
+#[test]
+fn provider_operations_include_key_agreement_vocabulary_additively() {
+    assert_eq!(ProviderOperation::ALL.len(), 12);
+    assert_eq!(
+        ProviderOperation::ALL[9..],
+        [
+            ProviderOperation::KeyAgreementPublicKeyImport,
+            ProviderOperation::KeyAgreementPublicKeyExport,
+            ProviderOperation::SharedSecretDerivation,
+        ]
+    );
+    let key_agreement = ProviderOperations::none()
+        .with(ProviderOperation::KeyAgreementPublicKeyImport)
+        .with(ProviderOperation::KeyAgreementPublicKeyExport)
+        .with(ProviderOperation::SharedSecretDerivation);
+    assert_eq!(
+        key_agreement.to_string(),
+        "key-agreement-public-key-import, key-agreement-public-key-export, shared-secret-derivation"
+    );
+    assert!(key_agreement.contains(ProviderOperation::SharedSecretDerivation));
+    assert!(!key_agreement.contains(ProviderOperation::Signing));
+    assert_eq!(
+        ProviderOperations::from_operation(ProviderOperation::SharedSecretDerivation),
+        ProviderOperations::none().with(ProviderOperation::SharedSecretDerivation)
+    );
+    assert_eq!(
+        key_agreement.union(ProviderOperations::from_operation(
+            ProviderOperation::Signing
+        )),
+        ProviderOperations::none()
+            .with(ProviderOperation::Signing)
+            .union(key_agreement)
+    );
+    assert_eq!(
+        ProviderOperations::all()
+            .with(ProviderOperation::KeyGeneration)
+            .union(key_agreement),
+        ProviderOperations::all()
+    );
+    let bits_are_unique = ProviderOperation::ALL
+        .iter()
+        .map(|operation| {
+            ProviderOperations::from_operation(*operation)
+                .iter()
+                .collect::<Vec<_>>()
+        })
+        .all(|operations| operations.len() == 1);
+    assert!(bits_are_unique);
+}

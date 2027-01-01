@@ -49,6 +49,16 @@ fn provider_declares_metadata_and_all_signature_operations() {
             .operations_for(algorithm.id())
             .contains(ProviderOperation::Decapsulation)
     );
+    assert!(
+        !descriptor
+            .operations_for(algorithm.id())
+            .contains(ProviderOperation::SharedSecretDerivation)
+    );
+    assert!(
+        !descriptor
+            .operations_for(algorithm.id())
+            .contains(ProviderOperation::KeyAgreementPublicKeyImport)
+    );
 
     let unavailable = MlDsa65Provider::unavailable().provider_descriptor();
     assert_eq!(
@@ -370,7 +380,7 @@ fn operation_set_preserves_declaration_order_and_membership() {
     );
     assert_eq!(
         all.to_string(),
-        "key-generation, encapsulation-key-import, encapsulation-key-export, encapsulation, decapsulation, verifying-key-import, verifying-key-export, signing, verification"
+        "key-generation, encapsulation-key-import, encapsulation-key-export, encapsulation, decapsulation, verifying-key-import, verifying-key-export, signing, verification, key-agreement-public-key-import, key-agreement-public-key-export, shared-secret-derivation"
     );
     assert!(all.contains(ProviderOperation::Signing));
     assert!(all.contains(ProviderOperation::Verification));

@@ -51,11 +51,17 @@ pub enum ProviderOperation {
     Signing,
     /// Verify a signature over a message with a verifying (public) key.
     Verification,
+    /// Validate and import a serialized key-agreement public key.
+    KeyAgreementPublicKeyImport,
+    /// Export a validated key-agreement public key.
+    KeyAgreementPublicKeyExport,
+    /// Derive a shared secret from a key-agreement private key and peer public key.
+    SharedSecretDerivation,
 }
 
 impl ProviderOperation {
     /// Every operation in deterministic declaration order.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 12] = [
         Self::KeyGeneration,
         Self::EncapsulationKeyImport,
         Self::EncapsulationKeyExport,
@@ -65,6 +71,9 @@ impl ProviderOperation {
         Self::VerifyingKeyExport,
         Self::Signing,
         Self::Verification,
+        Self::KeyAgreementPublicKeyImport,
+        Self::KeyAgreementPublicKeyExport,
+        Self::SharedSecretDerivation,
     ];
 
     /// Returns the stable lowercase hyphenated label for this operation.
@@ -79,6 +88,9 @@ impl ProviderOperation {
             Self::VerifyingKeyExport => "verifying-key-export",
             Self::Signing => "signing",
             Self::Verification => "verification",
+            Self::KeyAgreementPublicKeyImport => "key-agreement-public-key-import",
+            Self::KeyAgreementPublicKeyExport => "key-agreement-public-key-export",
+            Self::SharedSecretDerivation => "shared-secret-derivation",
         }
     }
 
@@ -93,6 +105,9 @@ impl ProviderOperation {
             Self::VerifyingKeyExport => 0b0_0100_0000,
             Self::Signing => 0b0_1000_0000,
             Self::Verification => 0b1_0000_0000,
+            Self::KeyAgreementPublicKeyImport => 0b1_0000_0000_0000,
+            Self::KeyAgreementPublicKeyExport => 0b10_0000_0000_0000,
+            Self::SharedSecretDerivation => 0b100_0000_0000_0000,
         }
     }
 }

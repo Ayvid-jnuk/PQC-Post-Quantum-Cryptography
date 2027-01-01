@@ -34,6 +34,21 @@ fn provider_declares_metadata_and_all_kem_operations() {
     assert_eq!(algorithm.status(), AlgorithmStatus::Active);
     assert_eq!(descriptor.operation_capabilities().len(), 1);
     assert_eq!(descriptor.operations_for(algorithm.id()), kem_operations());
+    assert!(
+        !descriptor
+            .operations_for(algorithm.id())
+            .contains(ProviderOperation::SharedSecretDerivation)
+    );
+    assert!(
+        !descriptor
+            .operations_for(algorithm.id())
+            .contains(ProviderOperation::Signing)
+    );
+    assert!(
+        !descriptor
+            .operations_for(algorithm.id())
+            .contains(ProviderOperation::KeyAgreementPublicKeyExport)
+    );
 
     let unavailable = MlKem768Provider::unavailable().provider_descriptor();
     assert_eq!(
@@ -262,7 +277,7 @@ fn operation_set_preserves_declaration_order_and_membership() {
     );
     assert_eq!(
         all.to_string(),
-        "key-generation, encapsulation-key-import, encapsulation-key-export, encapsulation, decapsulation, verifying-key-import, verifying-key-export, signing, verification"
+        "key-generation, encapsulation-key-import, encapsulation-key-export, encapsulation, decapsulation, verifying-key-import, verifying-key-export, signing, verification, key-agreement-public-key-import, key-agreement-public-key-export, shared-secret-derivation"
     );
     assert_eq!(
         ProviderOperations::from_operation(ProviderOperation::Encapsulation)

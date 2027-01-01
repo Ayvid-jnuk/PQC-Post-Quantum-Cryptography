@@ -62,10 +62,11 @@ Prerequisites:
 - `git`.
 
 Third-party dependencies are currently confined to `pqc-pqc`: pinned
-`ml-kem = 0.3.3`, `ml-dsa = 0.1.3`, and `zeroize = 1.9.2` plus transitive
-crates in `Cargo.lock`. The first build fetches those crates; builds are
-offline only after they are cached. The ML-DSA integration did not change the
-Rust 1.87 MSRV.
+`ml-kem = 0.3.3`, `ml-dsa = 0.1.3`, `x25519-dalek = 3.0.0`,
+`ed25519-dalek = 3.0.0`, `getrandom = 0.4.4`, and `zeroize = 1.9.2` plus
+transitive crates in `Cargo.lock`. The first build fetches those crates;
+builds are offline only after they are cached. The ML-DSA and classical
+provider integrations did not change the Rust 1.87 MSRV.
 
 Run the full local checks before opening a pull request:
 
@@ -84,6 +85,7 @@ cargo run -p pqc-sdk --example orchestration_pipeline --locked
 cargo run -p pqc-sdk --example orchestration_simulation --locked
 cargo run -p pqc-sdk --example ml_kem_provider --locked
 cargo run -p pqc-sdk --example ml_dsa_provider --locked
+cargo run -p pqc-sdk --example classical_providers --locked
 ```
 
 If `cargo-deny` is installed, also run:
@@ -136,12 +138,15 @@ operating systems, and `cargo-deny`. See
 ## Dependencies
 
 Third-party dependencies are currently limited to pinned `ml-kem = 0.3.3`,
-`ml-dsa = 0.1.3`, and `zeroize = 1.9.2` (plus transitive crates locked in
-`Cargo.lock`, including the security-patched `ctutils = 0.4.9`), declared only
-by `pqc-pqc` under
+`ml-dsa = 0.1.3`, `x25519-dalek = 3.0.0`, `ed25519-dalek = 3.0.0`,
+`getrandom = 0.4.4`, and `zeroize = 1.9.2` (plus transitive crates locked in
+`Cargo.lock`, including the security-patched `ctutils = 0.4.9`,
+`curve25519-dalek = 5.1.1`, and `ed25519-dalek = 3.0.0` with no advisory
+ignores), declared only by `pqc-pqc` under
 [ADR-0012](docs/adr/0012-ml-kem-provider-integration.md),
-[ADR-0013](docs/adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md), and
-[ADR-0014](docs/adr/0014-ml-dsa-provider-integration.md).
+[ADR-0013](docs/adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md),
+[ADR-0014](docs/adr/0014-ml-dsa-provider-integration.md), and
+[ADR-0015](docs/adr/0015-classical-provider-integration.md).
 If you believe another dependency is necessary:
 
 1. Open a discussion first. Explain what cannot be done safely without it.
@@ -187,9 +192,12 @@ Expectations:
 - Tests must be deterministic and must not depend on the network or real
   clocks. Temporal behavior is tested with explicit time inputs, including
   skew, rollback, and boundary cases where relevant. Known-answer and malformed
-  input tests use fixed vectors or feature-gated deterministic helpers; tests
-  that exercise OS randomness must assert relationships only (for example,
-  round-trip equality), never fixed secret values.
+  input tests use fixed vectors or feature-gated deterministic helpers for
+  ML-KEM, ML-DSA, X25519, and Ed25519; tests that exercise OS randomness must
+  assert relationships only (for example, round-trip equality), never fixed
+  secret values. Run `pqc-pqc` tests both with and without `--all-features` so
+  the default non-deterministic paths and the non-default `test-vectors`
+  helpers are both covered.
 - Do not weaken or delete tests to make a change pass; explain why an
   expectation changed.
 - Prefer table-driven cases for validation and transition matrices.

@@ -11,6 +11,11 @@
   [ADR-0013](0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md),
   [ADR-0014](0014-ml-dsa-provider-integration.md)
 
+> **Amendment (2027-01-01, ADR-0015):** ADR-0015 appends three key-agreement
+> operations to the generic vocabulary and adds X25519 and Ed25519 adapters in
+> `pqc-pqc::x25519` and `pqc-pqc::ed25519`. The ML-KEM-768 adapter, its five
+> declared KEM operations, its API, and its pinned dependency are unchanged.
+>
 > **Amendment (2027-01-01):** ADR-0014 extends the generic operation vocabulary
 > with four signature operations and widens `ProviderOperations` from `u8` to
 > `u16`. The ML-KEM-768 adapter now declares only its five KEM operations

@@ -14,13 +14,16 @@ publish.workspace = true
 workspace = true
 
 [features]
-# Exposes deterministic ML-KEM and ML-DSA helpers for known-answer tests only.
-# These helpers accept caller-supplied seeds/randomness and must never be used in
-# production.
+# Exposes deterministic ML-KEM, ML-DSA, X25519, and Ed25519 helpers for
+# known-answer tests only. These helpers accept caller-supplied
+# seeds/randomness/secret bytes and must never be used in production.
 test-vectors = []
 
 [dependencies]
 pqc-core.workspace = true
 ml-kem.workspace = true
 ml-dsa.workspace = true
+x25519-dalek.workspace = true
+ed25519-dalek.workspace = true
+getrandom.workspace = true
 zeroize.workspace = true

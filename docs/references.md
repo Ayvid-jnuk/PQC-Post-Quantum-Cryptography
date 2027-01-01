@@ -45,8 +45,14 @@ derivation, and key management are equally in scope.
   Context only: PQC does not implement a DRBG or random number generator.
 - **RFC 7748**, *Elliptic Curves for Security* (X25519 and X448), January 2016.
   <https://www.rfc-editor.org/rfc/rfc7748>
+  X25519 Sections 5.2 and 6.1 vectors are transcribed under
+  `crates/pqc-pqc/tests/vectors/` with provenance in
+  [`PROVENANCE.md`](../crates/pqc-pqc/tests/vectors/PROVENANCE.md).
 - **RFC 8032**, *Edwards-Curve Digital Signature Algorithm (EdDSA)*, January
   2017. <https://www.rfc-editor.org/rfc/rfc8032>
+  Pure Ed25519 Section 7.1 vectors are transcribed under
+  `crates/pqc-pqc/tests/vectors/` with provenance in
+  [`PROVENANCE.md`](../crates/pqc-pqc/tests/vectors/PROVENANCE.md).
 
 ### Post-quantum algorithms
 
@@ -64,8 +70,15 @@ derivation, and key management are equally in scope.
   fixtures. Exact commit, source-file hashes, transformations, and NIST notice
   are recorded in
   [`crates/pqc-pqc/tests/vectors/PROVENANCE.md`](../crates/pqc-pqc/tests/vectors/PROVENANCE.md).
-  Vector conformance is functional evidence for tested cases, not audit or
+  The same file records the RFC 7748 and RFC 8032 classical fixtures. Vector
+  conformance is functional evidence for tested cases, not audit or
   production-readiness evidence.
+- **`draft-connolly-cfrg-xwing-kem-11`**, *X-Wing: The Hybrid KEM You've Been
+  Looking For* (Internet-Draft, Independent Submission stream, Informational,
+  2026-09-23; expires 2027-03-27; not an RFC).
+  Context only for the design-only research in
+  [ADR-0016](adr/0016-x25519-ml-kem-hybrid-composition.md); re-check status
+  and text before any implementation. No X-Wing construction is implemented.
 
 ### Using, managing, and migrating cryptography
 
@@ -126,6 +139,13 @@ them.
   Encapsulation Mechanisms and Authenticated Key Exchange*, PQCrypto 2019.
   <https://eprint.iacr.org/2018/903>,
   <https://doi.org/10.1007/978-3-030-25510-7_12>
+- N. Barbosa, D. Connolly, J. Duarte, A. Kaiser, P. Schwabe, B. Varner, and
+  B. Westerbaan, *X-Wing: The Hybrid KEM You've Been Looking For*, IACR
+  Cryptology ePrint Archive, Report 2024/039, 2024.
+  <https://eprint.iacr.org/2024/039>
+  Cited in [ADR-0016](adr/0016-x25519-ml-kem-hybrid-composition.md) as
+  research for a possible future classical + PQC hybrid slice; not adopted
+  for implementation and not an assurance claim.
 
 Hybrid-combiner research is still active, and published analyses have
 identified subtle conditions and corrections for specific constructions. PQC
@@ -136,13 +156,17 @@ a post-quantum or hybrid algorithm is not a claim of quantum resistance.
 ## Implementation ecosystems
 
 Third-party dependencies are currently confined to `pqc-pqc`: pinned
-`ml-kem = 0.3.3`, `ml-dsa = 0.1.3`, and `zeroize = 1.9.2` (plus their locked
-transitive crates), adopted for the ML-KEM-768 and ML-DSA-65 adapters under
-[ADR-0012](adr/0012-ml-kem-provider-integration.md) and
-[ADR-0014](adr/0014-ml-dsa-provider-integration.md), with the transitive
+`ml-kem = 0.3.3`, `ml-dsa = 0.1.3`, `x25519-dalek = 3.0.0`,
+`ed25519-dalek = 3.0.0`, `getrandom = 0.4.4`, and `zeroize = 1.9.2` (plus
+their locked transitive crates), adopted for the ML-KEM-768, ML-DSA-65,
+X25519, and Ed25519 adapters under
+[ADR-0012](adr/0012-ml-kem-provider-integration.md),
+[ADR-0014](adr/0014-ml-dsa-provider-integration.md), and
+[ADR-0015](adr/0015-classical-provider-integration.md), with the transitive
 advisory-driven MSRV decision recorded in
 [ADR-0013](adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md). No other
-crate is adopted. The ecosystems below remain candidates for broader Phase 1 evaluation
+crate is adopted, and no hybrid construction or KDF is implemented. The
+ecosystems below remain candidates for broader Phase 1 evaluation
 under [ADR-0003](adr/0003-no-custom-cryptography.md) and the scope in
 [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md). Evaluate
 each on its own merits and current state, across both classical and
@@ -157,15 +181,23 @@ post-quantum categories; inclusion in this list is not adoption or endorsement.
   <https://github.com/RustCrypto/signatures>, elliptic curves
   <https://github.com/RustCrypto/elliptic-curves>, and KEMs
   <https://github.com/RustCrypto/KEMs>. Crates such as `aes-gcm`,
-  `chacha20poly1305`, `sha2`, `hkdf`, `x25519-dalek`, `ed25519-dalek`,
-  `ml-dsa`, and `slh-dsa` remain candidates for other parameter sets/modes or
-  future work only, except where adopted. `ml-kem = 0.3.3` is adopted only
+  `chacha20poly1305`, `sha2`, `hkdf`, `slh-dsa`, and other parameter sets/modes
+  remain candidates for future work only. `ml-kem = 0.3.3` is adopted only
   through the `pqc-pqc::ml_kem` adapter
   ([ADR-0012](adr/0012-ml-kem-provider-integration.md)), and
   `ml-dsa = 0.1.3` is adopted only through the `pqc-pqc::ml_dsa` adapter for
   ML-DSA-65 pure external operations
   ([ADR-0014](adr/0014-ml-dsa-provider-integration.md)); crate READMEs,
   advisory history, and audit status must be checked at each pinned version.
+- **dalek cryptography** <https://github.com/dalek-cryptography>
+  Maintains pure-Rust `curve25519-dalek`, `x25519-dalek`, and `ed25519-dalek`.
+  `x25519-dalek = 3.0.0` and `ed25519-dalek = 3.0.0` are adopted only through
+  the `pqc-pqc::x25519` and `pqc-pqc::ed25519` adapters for X25519 key
+  agreement and pure Ed25519 signatures under
+  [ADR-0015](adr/0015-classical-provider-integration.md); their locked
+  transitive crates (including `curve25519-dalek 5.1.1` and `ed25519 3.0.0`)
+  remain subject to advisory and license review. Audit status and maintenance
+  must be re-checked at each pinned version.
 - **libcrux** (Cryspen) <https://github.com/cryspen/libcrux>
   Rust implementations with formal-verification work; scope, assumptions, and
   audit status need review.
@@ -177,9 +209,11 @@ post-quantum categories; inclusion in this list is not adoption or endorsement.
   <https://crates.io/crates/getrandom>
   Common auxiliary crates for zeroization, constant-time helpers, and OS
   entropy. `zeroize = 1.9.2` is a direct dependency of `pqc-pqc` under
-  ADR-0012/ADR-0014; the others are not adopted directly and none is a
-  substitute for provider evaluation or permission to implement custom
-  cryptography.
+  ADR-0012/ADR-0014, and `getrandom = 0.4.4` is a direct dependency in
+  `pqc-pqc` under ADR-0015 for fallible OS randomness; `subtle` is currently
+  only transitive through the dalek providers and is not a direct dependency.
+  None is a substitute for provider evaluation or permission to implement
+  custom cryptography.
 
 ### C / bindings / alternative providers
 

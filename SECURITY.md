@@ -15,12 +15,17 @@ a single-request orchestration pipeline with declared executable operations,
 explicit-input temporal coordination (`pqc-time`), a metadata-only key state
 model, test fixtures, deterministic static/temporal/orchestration simulation
 with structured traces, a direct ML-KEM-768 provider adapter backed by pinned
-`ml-kem = 0.3.3`, and a direct ML-DSA-65 signature provider adapter backed by
-pinned `ml-dsa = 0.1.3`. PQC itself implements no cryptographic primitives,
+`ml-kem = 0.3.3`, a direct ML-DSA-65 signature provider adapter backed by
+pinned `ml-dsa = 0.1.3`, and direct X25519 and Ed25519 classical provider
+adapters backed by pinned `x25519-dalek = 3.0.0` and `ed25519-dalek = 3.0.0`.
+PQC itself implements no cryptographic primitives, combiners, KDFs,
 orchestration execution, sessions, key custody, or encryption protocols, has
 not been independently audited, and must **not** be used to protect real data.
-Direct calls to the ML-KEM and ML-DSA adapters involve transient secret keys,
-shared secrets, or signing keys and are pre-alpha only.
+Direct calls to the adapters involve transient secret keys, shared secrets, or
+signing keys and are pre-alpha only. X25519 + ML-KEM hybrid composition is
+research/design only
+([ADR-0016](docs/adr/0016-x25519-ml-kem-hybrid-composition.md)); raw X25519
+shared secrets require a reviewed KDF or hybrid design before use.
 
 No security guarantee, quantum-resistance claim, certification, production
 support, or response-time commitment is offered. See
@@ -65,8 +70,9 @@ security boundaries, including:
 - **Memory safety or soundness:** any `unsafe` code in workspace crates
   (`unsafe` is forbidden), or dependencies with known soundness issues.
 - **Supply chain:** malicious or compromised dependencies (including the pinned
-  `ml-kem`, `ml-dsa`, `zeroize`, and transitive crates), CI workflow injection,
-  credential exposure, or release integrity problems.
+  `ml-kem`, `ml-dsa`, `x25519-dalek`, `ed25519-dalek`, `getrandom`, `zeroize`,
+  and transitive crates), CI workflow injection, credential exposure, or
+  release integrity problems.
 - **ML-KEM-768 provider adapter flaws:** accepting invalid encapsulation-key
   lengths or encodings, mishandling ciphertext lengths or FIPS 203 implicit
   rejection, returning the wrong validation error, failing to fail closed when
@@ -81,6 +87,26 @@ security boundaries, including:
   exposing production secret-key serialization/import APIs, or exposing
   deterministic/off-conformance signature modes outside the non-default test
   feature.
+- **X25519 provider adapter flaws:** accepting invalid public-key lengths or
+  encodings, failing to fail closed on low-order/non-contributory peer keys or
+  all-zero shared secrets, returning the wrong validation error, failing to
+  fail closed when a provider is unavailable or randomness fails, exposing or
+  logging secret-key/shared-secret material in `Debug`/errors, missing
+  zeroization, or accidentally exposing production secret-key
+  serialization/import APIs. Raw shared-secret exposure is intentional; misuse
+  of the raw secret without a reviewed KDF is out of scope for the adapter.
+- **Ed25519 provider adapter flaws:** accepting invalid verifying-key,
+  signature, or seed lengths, accepting malformed compressed points or
+  non-canonical signature scalars, accepting weak/small-order keys or
+  signatures during verification, using non-strict verification, failing to
+  fail closed when a provider is unavailable or randomness fails, exposing or
+  logging signing-key or seed material in `Debug`/errors, missing zeroization,
+  accidentally exposing production secret-key serialization/import APIs, or
+  exposing pre-hash/context or non-default test-only modes unintentionally.
+- **Hybrid-composition boundary flaws:** implementing an ad hoc combiner, KDF,
+  or hybrid provider instead of the reviewed design gates in ADR-0016;
+  concatenating or hashing component secrets ad hoc; or claiming a hybrid
+  construction is implemented or analyzed when only research is recorded.
 - **Provider capability and availability flaws:** planning an unavailable
   provider, reporting executable operations not declared by the selected
   available provider, allowing metadata-only fixtures to claim operations, or
@@ -88,11 +114,12 @@ security boundaries, including:
 - **Test-helper misuse:** enabling the non-default `test-vectors` feature in a
   production build, treating deterministic seed/fixed-randomness helpers as
   production entropy, or exposing vector secrets in logs or reports
-  (including ML-DSA deterministic signing or fixed hedged-randomness helpers).
+  (including ML-DSA deterministic signing or fixed hedged-randomness helpers,
+  Ed25519 seed helpers, or X25519 fixed secret-byte helpers).
 - **Misleading security documentation:** claims of audit, certification,
   quantum resistance, or security guarantees that the code or evidence does
-  not support; presenting NIST ACVP vector conformance as an audit or
-  production-readiness claim.
+  not support; presenting NIST ACVP or RFC 7748/RFC 8032 vector conformance as
+  an audit or production-readiness claim.
 - **Cryptographic or protocol code:** implementation flaws, protocol downgrade,
   nonce misuse, key reuse, or side-channel issues in the current adapter or in
   future provider/protocol code.
@@ -160,3 +187,5 @@ destruction, service disruption, and testing of systems without permission.
 - [ADR-0012: Vetted ML-KEM-768 provider integration](docs/adr/0012-ml-kem-provider-integration.md)
 - [ADR-0013: Raise MSRV to Rust 1.87 for security-patched ML-KEM dependencies](docs/adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md)
 - [ADR-0014: Vetted ML-DSA-65 provider integration](docs/adr/0014-ml-dsa-provider-integration.md)
+- [ADR-0015: Vetted classical provider integration for X25519 and Ed25519](docs/adr/0015-classical-provider-integration.md)
+- [ADR-0016: X25519 + ML-KEM hybrid composition research and design boundary](docs/adr/0016-x25519-ml-kem-hybrid-composition.md)

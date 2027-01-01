@@ -1,11 +1,12 @@
 # cargo-deny configuration for PQC.
 #
 # Third-party dependencies are currently confined to `pqc-pqc`: pinned
-# `ml-kem = 0.3.3`, `ml-dsa = 0.1.3`, and `zeroize = 1.9.2` plus their
-# transitive crates, adopted under ADR-0012/ADR-0014 and recorded in
-# Cargo.lock. This file defines the supply-chain policy every current and
-# future dependency must satisfy. Adding a dependency also requires an ADR and
-# review (see CONTRIBUTING.md).
+# `ml-kem = 0.3.3`, `ml-dsa = 0.1.3`, `x25519-dalek = 3.0.0`,
+# `ed25519-dalek = 3.0.0`, `getrandom = 0.4.4`, and `zeroize = 1.9.2` plus
+# their transitive crates, adopted under ADR-0012/ADR-0014/ADR-0015 and
+# recorded in Cargo.lock. This file defines the supply-chain policy every
+# current and future dependency must satisfy. Adding a dependency also
+# requires an ADR and review (see CONTRIBUTING.md).
 
 [graph]
 all-features = true

@@ -4,6 +4,14 @@
 - **Date:** 2026-12-30
 - **Deciders:** PQC maintainers (initial baseline)
 
+> **Amendment (2027-01-01):** ADR-0012, ADR-0014, and ADR-0015 add direct
+> provider adapters for ML-KEM-768, ML-DSA-65, X25519, and Ed25519. The
+> decision to defer protocol implementation is unchanged: no wire format,
+> negotiation protocol, session state machine, hybrid combiner, KDF/key
+> schedule, custody boundary, or orchestration execution exists. Direct
+> adapter calls handle transient secret material but are pre-alpha and not a
+> protocol.
+
 ## Context
 
 The project brief explicitly asks for an engineering foundation, not encryption

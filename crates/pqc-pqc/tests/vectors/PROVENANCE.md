@@ -81,6 +81,41 @@ file. The keyGen `hex_sk` column is the expanded signing key (4032 bytes);
 deterministic and randomized sigGen use it only through a private test-only
 decoder. `testPassed` and `reason` retain the ACVP expected outcomes.
 
+## RFC 7748 and RFC 8032 fixtures
+
+- **RFC 7748**, *Elliptic Curves for Security* (X25519 and X448), January 2016:
+  <https://www.rfc-editor.org/rfc/rfc7748>.
+  - Retrieved: 2027-01-01.
+  - Source text SHA-256:
+    `279ca0ecc5e92e2962e27b846986aeb74729d9dd34bd4a04a362f80dcb596ad3`.
+  - Vectors used: Section 5.2 (X25519 scalar multiplication: the two
+    single-call vectors and the iterated vectors for 1 and 1000 iterations)
+    and Section 6.1 (X25519 Diffie-Hellman vector).
+- **RFC 8032**, *Edwards-Curve Digital Signature Algorithm (EdDSA)*, January
+  2017: <https://www.rfc-editor.org/rfc/rfc8032>.
+  - Retrieved: 2027-01-01.
+  - Source text SHA-256:
+    `ed63657ff389301282b169b0abde9b5dd2c7e4d524fdfa5da6ff3094fc93c4c3`.
+  - Vectors used: Section 7.1 pure Ed25519 test vectors 1, 2, 3, 1024, and
+    SHA(abc).
+
+On 2027-01-01, the vectors listed above were transcribed from the RFC text
+into tab-separated rows. Hex strings were kept unchanged (lowercase as
+published); comment/header lines describe the column layout and iteration
+semantics. The resulting files are modified transcriptions of the RFC test
+vectors.
+
+| File | Source section(s) | Rows | Bytes | SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `rfc7748-x25519.tsv` | RFC 7748 Section 5.2 | 4 | 1071 | `e7236310f24dee70fbbcb47663d50a7ad89334a446ae5baafc48a0111ed810d6` |
+| `rfc7748-x25519-dh.tsv` | RFC 7748 Section 6.1 | 1 | 470 | `54a99b9b58301eb0829623866ae500e6000cf2b9f3df8de278f57cb417be9af8` |
+| `rfc8032-ed25519.tsv` | RFC 8032 Section 7.1 | 5 | 3621 | `f4669e896d83dc2ff8fe6fe7f70ee6b15bca131d3d97d3677dd9ae8b3a68a616` |
+
+Column layouts are described by the `#` header lines at the top of each
+file. The iterated X25519 rows are exercised by repeatedly applying
+`X25519(k, u)` and updating `(k, u)` as specified in RFC 7748 Section 5.2;
+the expected value is checked after the stated iteration count.
+
 ## Notice
 
 This repository's extracted fixtures are derived from NIST-developed software.

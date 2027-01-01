@@ -756,3 +756,198 @@ fn provider_descriptor_captures_provider_adapter_metadata() {
             .is_some()
     );
 }
+
+#[test]
+fn real_x25519_provider_plan_exposes_key_agreement_operations() {
+    let provider = pqc_pqc::x25519::X25519Provider::new();
+    let request = request(
+        AlgorithmFamily::KeyAgreement,
+        PolicyPosture::ClassicalOnly,
+        None,
+        SupportedCapabilities::only([AlgorithmClass::Classical]),
+    );
+    let plan = Orchestrator::new()
+        .with_provider(&provider)
+        .plan(&request)
+        .unwrap();
+
+    assert_eq!(plan.provider_id(), "dalek-x25519");
+    assert_eq!(plan.configuration().id().as_str(), "x25519");
+    assert_eq!(plan.configuration().family(), AlgorithmFamily::KeyAgreement);
+    assert_eq!(plan.configuration().class(), AlgorithmClass::Classical);
+    assert_eq!(
+        plan.executable_operations(),
+        ProviderOperations::none()
+            .with(ProviderOperation::KeyGeneration)
+            .with(ProviderOperation::KeyAgreementPublicKeyImport)
+            .with(ProviderOperation::KeyAgreementPublicKeyExport)
+            .with(ProviderOperation::SharedSecretDerivation)
+    );
+    let explanation = plan.explanation();
+    assert!(explanation.contains("key-agreement-public-key-import"));
+    assert!(explanation.contains("shared-secret-derivation"));
+    assert!(!explanation.contains("encapsulation"));
+}
+
+#[test]
+fn real_ed25519_provider_plan_exposes_classical_signature_operations() {
+    let provider = pqc_pqc::ed25519::Ed25519Provider::new();
+    let request = request(
+        AlgorithmFamily::Signature,
+        PolicyPosture::ClassicalOnly,
+        None,
+        SupportedCapabilities::only([AlgorithmClass::Classical]),
+    );
+    let plan = Orchestrator::new()
+        .with_provider(&provider)
+        .plan(&request)
+        .unwrap();
+
+    assert_eq!(plan.provider_id(), "dalek-ed25519");
+    assert_eq!(plan.configuration().id().as_str(), "ed25519");
+    assert_eq!(plan.configuration().family(), AlgorithmFamily::Signature);
+    assert_eq!(plan.configuration().class(), AlgorithmClass::Classical);
+    assert_eq!(
+        plan.executable_operations(),
+        ProviderOperations::none()
+            .with(ProviderOperation::KeyGeneration)
+            .with(ProviderOperation::VerifyingKeyImport)
+            .with(ProviderOperation::VerifyingKeyExport)
+            .with(ProviderOperation::Signing)
+            .with(ProviderOperation::Verification)
+    );
+    let explanation = plan.explanation();
+    assert!(explanation.contains("signing"));
+    assert!(explanation.contains("verification"));
+    assert!(!explanation.contains("key-agreement"));
+}
+
+#[test]
+fn real_classical_and_post_quantum_providers_coexist_in_discovery_and_planning() {
+    use pqc_pqc::ed25519::Ed25519Provider;
+    use pqc_pqc::x25519::X25519Provider;
+
+    let x25519 = X25519Provider::new();
+    let ed25519 = Ed25519Provider::new();
+    let ml_kem = MlKem768Provider::new();
+    let ml_dsa = MlDsa65Provider::new();
+    let orchestrator = Orchestrator::new()
+        .with_provider(&x25519)
+        .with_provider(&ed25519)
+        .with_provider(&ml_kem)
+        .with_provider(&ml_dsa);
+
+    let discovered = orchestrator.discover_capabilities();
+    assert_eq!(discovered.len(), 4);
+    let provider_ids: Vec<&str> = discovered
+        .iter()
+        .map(ProviderDescriptor::provider_id)
+        .collect();
+    assert_eq!(
+        provider_ids,
+        vec![
+            "dalek-ed25519",
+            "dalek-x25519",
+            "rustcrypto-ml-dsa-65",
+            "rustcrypto-ml-kem-768"
+        ]
+    );
+
+    let classical_key_agreement = request(
+        AlgorithmFamily::KeyAgreement,
+        PolicyPosture::ClassicalOnly,
+        None,
+        SupportedCapabilities::only([AlgorithmClass::Classical]),
+    );
+    assert_eq!(
+        orchestrator
+            .plan(&classical_key_agreement)
+            .unwrap()
+            .configuration()
+            .id()
+            .as_str(),
+        "x25519"
+    );
+
+    let classical_signature = request(
+        AlgorithmFamily::Signature,
+        PolicyPosture::ClassicalOnly,
+        None,
+        SupportedCapabilities::only([AlgorithmClass::Classical]),
+    );
+    assert_eq!(
+        orchestrator
+            .plan(&classical_signature)
+            .unwrap()
+            .configuration()
+            .id()
+            .as_str(),
+        "ed25519"
+    );
+
+    let post_quantum_signature = request(
+        AlgorithmFamily::Signature,
+        PolicyPosture::PostQuantumRequired,
+        Some(SecurityCategory::Category3),
+        SupportedCapabilities::all(),
+    );
+    assert_eq!(
+        orchestrator
+            .plan(&post_quantum_signature)
+            .unwrap()
+            .configuration()
+            .id()
+            .as_str(),
+        "ml-dsa-65"
+    );
+
+    let post_quantum_kem = kem_request(PolicyPosture::PostQuantumRequired);
+    assert_eq!(
+        orchestrator
+            .plan(&post_quantum_kem)
+            .unwrap()
+            .configuration()
+            .id()
+            .as_str(),
+        "ml-kem-768"
+    );
+}
+
+#[test]
+fn unavailable_real_classical_providers_are_rejected() {
+    let key_agreement_request = request(
+        AlgorithmFamily::KeyAgreement,
+        PolicyPosture::ClassicalOnly,
+        None,
+        SupportedCapabilities::only([AlgorithmClass::Classical]),
+    );
+    let unavailable_x25519 = pqc_pqc::x25519::X25519Provider::unavailable();
+    assert_eq!(
+        Orchestrator::new()
+            .with_provider(&unavailable_x25519)
+            .plan(&key_agreement_request)
+            .unwrap_err()
+            .reasons(),
+        &[RejectionReason::ProviderUnavailable {
+            provider_id: "dalek-x25519".to_owned(),
+        }]
+    );
+
+    let signature_request = request(
+        AlgorithmFamily::Signature,
+        PolicyPosture::ClassicalOnly,
+        None,
+        SupportedCapabilities::only([AlgorithmClass::Classical]),
+    );
+    let unavailable_ed25519 = pqc_pqc::ed25519::Ed25519Provider::unavailable();
+    assert_eq!(
+        Orchestrator::new()
+            .with_provider(&unavailable_ed25519)
+            .plan(&signature_request)
+            .unwrap_err()
+            .reasons(),
+        &[RejectionReason::ProviderUnavailable {
+            provider_id: "dalek-ed25519".to_owned(),
+        }]
+    );
+}

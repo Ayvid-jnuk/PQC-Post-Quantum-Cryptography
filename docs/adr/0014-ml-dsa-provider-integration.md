@@ -8,7 +8,14 @@
   [ADR-0005](0005-deterministic-posture-based-selection.md),
   [ADR-0007](0007-adaptive-cryptographic-orchestration-scope.md),
   [ADR-0012](0012-ml-kem-provider-integration.md),
-  [ADR-0013](0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md)
+  [ADR-0013](0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md),
+  [ADR-0015](0015-classical-provider-integration.md)
+
+> **Amendment (2027-01-01):** ADR-0015 appends three key-agreement operations
+> to the generic vocabulary (`ProviderOperation::ALL` now has twelve entries)
+> and adds X25519 and Ed25519 adapters in `pqc-pqc::x25519` and
+> `pqc-pqc::ed25519`. The ML-DSA-65 adapter, its five declared signature
+> operations, its API, and its pinned dependency are unchanged.
 
 ## Context
 
