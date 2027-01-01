@@ -1,6 +1,7 @@
 # ADR-0003: No custom cryptography; vetted providers only
 
-- **Status:** Accepted (amended by [ADR-0012](0012-ml-kem-provider-integration.md))
+- **Status:** Accepted (amended by [ADR-0012](0012-ml-kem-provider-integration.md)
+  and [ADR-0014](0014-ml-dsa-provider-integration.md))
 - **Date:** 2026-12-30
 - **Deciders:** PQC maintainers (initial baseline)
 
@@ -9,6 +10,10 @@
 > Statements below that the workspace has no third-party dependencies describe
 > the original baseline; the no-custom-cryptography, no-invented-construction,
 > and no-`unsafe` rules remain in force. `pqc-core` remains dependency-free.
+>
+> **Amendment (2027-01-01):** ADR-0014 adds pinned `ml-dsa = 0.1.3` exclusively
+> behind the `pqc-pqc::ml_dsa` adapter, without changing the MSRV or moving
+> provider dependencies out of `pqc-pqc`.
 
 ## Context
 
@@ -35,11 +40,12 @@ failure semantics.
    becomes an ADR after evaluating the checklist in
    [references.md](../references.md).
 4. **Dependency discipline.** The initial foundation had zero third-party
-   dependencies. Under the ADR-0012 amendment, only pinned `ml-kem = 0.3.3` and
-   `zeroize = 1.9.2` (plus their locked transitive crates) are approved,
-   confined to `pqc-pqc`. Availability of a crate is not adoption; adoption
-   requires an ADR, license review, `cargo-deny` pass, license allowlist
-   update, and maintenance/audit evaluation.
+   dependencies. Under the ADR-0012 and ADR-0014 amendments, only pinned
+   `ml-kem = 0.3.3`, `ml-dsa = 0.1.3`, and `zeroize = 1.9.2` (plus their locked
+   transitive crates) are approved, confined to `pqc-pqc`. Availability of a
+   crate is not adoption; adoption requires an ADR, license review,
+   `cargo-deny` pass, license allowlist update, and maintenance/audit
+   evaluation.
 5. **No `unsafe` in PQC code.** The workspace forbids `unsafe`. Native/FFI
    providers may only be used through well-reviewed wrappers, with the FFI and
    build surface assessed explicitly.
@@ -62,9 +68,10 @@ failure semantics.
 - Provider gaps may force changes to adapter design or scope.
 - PQC inherits the maintenance and security posture of chosen providers; if a
   provider is unmaintained or flawed, migration work is required.
-- Beyond the direct ML-KEM-768 provider adapter added under ADR-0012, no
-  protocol, orchestration execution, custody, or broader cryptographic
-  functionality exists; those remain gated by later phases and review.
+- Beyond the direct ML-KEM-768 and ML-DSA-65 provider adapters added under
+  ADR-0012 and ADR-0014, no protocol, orchestration execution, custody, or
+  broader cryptographic functionality exists; those remain gated by later
+  phases and review.
 
 ## Alternatives considered
 

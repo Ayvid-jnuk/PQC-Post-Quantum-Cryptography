@@ -6,6 +6,7 @@ use pqc_core::{
     SupportedCapabilities,
 };
 use pqc_engine::{OrchestrationError, Orchestrator, RejectionReason};
+use pqc_pqc::ml_dsa::MlDsa65Provider;
 use pqc_pqc::ml_kem::MlKem768Provider;
 use pqc_pqc::{Provider, ProviderDescriptor, ProviderOperation, ProviderOperations};
 use pqc_testkit::{TestProvider, descriptor};
@@ -127,7 +128,15 @@ fn real_provider_plan_exposes_declared_executable_operations() {
 
     assert_eq!(plan.provider_id(), provider.provider_id());
     assert_eq!(plan.configuration().id().as_str(), "ml-kem-768");
-    assert_eq!(plan.executable_operations(), ProviderOperations::all());
+    assert_eq!(
+        plan.executable_operations(),
+        ProviderOperations::none()
+            .with(ProviderOperation::KeyGeneration)
+            .with(ProviderOperation::EncapsulationKeyImport)
+            .with(ProviderOperation::EncapsulationKeyExport)
+            .with(ProviderOperation::Encapsulation)
+            .with(ProviderOperation::Decapsulation)
+    );
     assert!(
         plan.executable_operations()
             .contains(ProviderOperation::KeyGeneration)
@@ -139,6 +148,42 @@ fn real_provider_plan_exposes_declared_executable_operations() {
     let explanation = plan.explanation();
     assert!(explanation.contains("key-generation"));
     assert!(explanation.contains("decapsulation"));
+    assert!(!explanation.contains("no executable operations"));
+}
+
+#[test]
+fn real_ml_dsa_provider_plan_exposes_signature_operations() {
+    let provider = MlDsa65Provider::new();
+    let request = request(
+        AlgorithmFamily::Signature,
+        PolicyPosture::PostQuantumRequired,
+        Some(SecurityCategory::Category3),
+        SupportedCapabilities::all(),
+    );
+    let plan = Orchestrator::new()
+        .with_provider(&provider)
+        .plan(&request)
+        .unwrap();
+
+    assert_eq!(plan.provider_id(), "rustcrypto-ml-dsa-65");
+    assert_eq!(plan.configuration().id().as_str(), "ml-dsa-65");
+    assert_eq!(plan.configuration().family(), AlgorithmFamily::Signature);
+    assert!(
+        plan.executable_operations()
+            .contains(ProviderOperation::Signing)
+    );
+    assert!(
+        plan.executable_operations()
+            .contains(ProviderOperation::Verification)
+    );
+    assert!(
+        !plan
+            .executable_operations()
+            .contains(ProviderOperation::Encapsulation)
+    );
+    let explanation = plan.explanation();
+    assert!(explanation.contains("signing"));
+    assert!(explanation.contains("verification"));
     assert!(!explanation.contains("no executable operations"));
 }
 

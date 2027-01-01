@@ -1,21 +1,23 @@
 # Protocol Design: Pre-Design Constraints
 
 - **Status:** pre-design; no protocol is specified, selected, or implemented
-- **Last reviewed:** 2026-12-31
+- **Last reviewed:** 2027-01-01
 - **Related:** [architecture.md](architecture.md),
   [threat-model.md](threat-model.md),
   [ADR-0004](adr/0004-defer-protocol-implementation.md),
   [ADR-0007](adr/0007-adaptive-cryptographic-orchestration-scope.md),
   [ADR-0008](adr/0008-temporal-coordination-as-public-input.md),
-  [ADR-0012](adr/0012-ml-kem-provider-integration.md)
+  [ADR-0012](adr/0012-ml-kem-provider-integration.md),
+  [ADR-0014](adr/0014-ml-dsa-provider-integration.md)
 
 ## Purpose and status
 
 The project brief requires documentation of protocol design. At this stage,
 PQC has **no protocol design**. The current foundation implements metadata
 selection, metadata state, deterministic temporal coordination, a
-metadata-only single-request orchestration pipeline, and a direct ML-KEM-768
-provider adapter; it has no protocol, session engine, or key custody.
+metadata-only single-request orchestration pipeline, a direct ML-KEM-768
+provider adapter, and a direct ML-DSA-65 signature adapter; it has no protocol,
+session engine, or key custody.
 
 Protocols are one component of a broader vision: adaptive cryptographic
 orchestration across classical and post-quantum cryptography, with state and
@@ -35,12 +37,13 @@ evaluation, not endorsements or commitments.
 Implementing an encryption or key-exchange protocol before the surrounding
 work is done would create avoidable risk:
 
-1. **Provider reality is mostly unknown.** One ML-KEM-768 adapter is backed by
-   pinned `ml-kem = 0.3.3` ([ADR-0012](adr/0012-ml-kem-provider-integration.md)),
-   but broader provider evaluation is incomplete and no classical, signature,
-   hybrid, or protocol provider set has been selected. Operation boundaries
-   depend on library APIs, error semantics, secret handling, and platform
-   support.
+1. **Provider reality is mostly unknown.** Direct ML-KEM-768 and ML-DSA-65
+   adapters are backed by pinned `ml-kem = 0.3.3` and `ml-dsa = 0.1.3`
+   ([ADR-0012](adr/0012-ml-kem-provider-integration.md),
+   [ADR-0014](adr/0014-ml-dsa-provider-integration.md)), but broader provider
+   evaluation is incomplete and no classical, hybrid, or protocol provider set
+   has been selected. Operation boundaries depend on library APIs, error
+   semantics, secret handling, and platform support.
 2. **Threat model is initial.** Assets, trust boundaries, and failure modes for
    real deployments have not been reviewed by independent experts.
 3. **Policy model is minimal.** The current `SecurityContext` and

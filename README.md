@@ -8,13 +8,14 @@ classical and post-quantum cryptography.**
 > algorithm selection, a deterministic single-request orchestration pipeline
 > with explicit plans, declared executable operations, and rejection reasons,
 > deterministic temporal coordination (`pqc-time`), a metadata-only key state
-> model, temporal, orchestration, and static simulation traces, a pinned
-> RustCrypto ML-KEM-768 provider adapter with opaque secret types and NIST ACVP
-> conformance tests, CI, and design documentation. It does **not** implement
-> cryptographic primitives itself or any encryption, authentication, or
-> communication protocol, has not been independently audited, and **must not be
-> used to protect real data**. Nothing here is a claim of cryptographic
-> security, quantum resistance, or production readiness.
+> model, temporal, orchestration, and static simulation traces, pinned
+> RustCrypto ML-KEM-768 and ML-DSA-65 provider adapters with opaque secret types
+> and NIST ACVP conformance tests, CI, and design documentation. It does
+> **not** implement cryptographic primitives itself or any encryption,
+> authentication, or communication protocol, has not been independently
+> audited, and **must not be used to protect real data**. Nothing here is a
+> claim of cryptographic security, quantum resistance, or production
+> readiness.
 
 ## Overview
 
@@ -46,25 +47,29 @@ Today, the engineering layer includes **metadata, policy evaluation,
 deterministic selection, a deterministic orchestration pipeline over explicit
 provider descriptors, deterministic temporal coordination and validation,
 metadata-only key state, a deterministic scenario runner with structured
-traces, and a direct ML-KEM-768 key-encapsulation provider adapter**
-([ADR-0012](docs/adr/0012-ml-kem-provider-integration.md)). The orchestration
+traces, a direct ML-KEM-768 key-encapsulation provider adapter**
+([ADR-0012](docs/adr/0012-ml-kem-provider-integration.md)), **and a direct
+ML-DSA-65 digital-signature provider adapter**
+([ADR-0014](docs/adr/0014-ml-dsa-provider-integration.md)). The orchestration
 pipeline distinguishes declared provider capabilities, declared availability,
 and the executable operations reported for an available selected provider; it
 still produces metadata-only plans and never executes cryptography. The
 ML-KEM-768 adapter delegates FIPS 203 key generation, encapsulation, and
-decapsulation to pinned `ml-kem = 0.3.3`, with no protocol, key custody, key
-storage, hybrid combiner, or key derivation. Signing, classical adapters,
-sessions, and wire protocols are not implemented. The broader capabilities are
-designed in the roadmap and backlog, not built.
+decapsulation to pinned `ml-kem = 0.3.3`; the ML-DSA-65 adapter delegates FIPS
+204 pure external key generation, hedged signing, and verification to pinned
+`ml-dsa = 0.1.3`, with no pre-hash/external-mu interface, protocol, key
+custody, key storage, hybrid combiner, or key derivation. Classical adapters,
+sessions, peer authentication, and wire protocols are not implemented. The
+broader capabilities are designed in the roadmap and backlog, not built.
 
 ## What exists today
 
 | Available in this foundation | Not yet available |
 | --- | --- |
 | Validated algorithm identifiers and declared metadata types for classical, post-quantum, and hybrid classes | Custom cryptographic primitives or communication protocol implementations |
-| Provider catalog boundary (`pqc-pqc`), generic operation-capability declarations, and a direct ML-KEM-768 adapter delegating FIPS 203 operations to pinned `ml-kem = 0.3.3` | Classical/signature adapters, hybrid combiners, KEM protocols, key derivation, peer identity, wire formats |
+| Provider catalog boundary (`pqc-pqc`), generic operation-capability declarations, a direct ML-KEM-768 adapter delegating FIPS 203 operations to pinned `ml-kem = 0.3.3`, and a direct ML-DSA-65 adapter delegating FIPS 204 pure external operations to pinned `ml-dsa = 0.1.3` | Classical adapters, pre-hash/external-mu signatures, hybrid combiners, KEM/signature protocols, key derivation, peer identity, wire formats |
 | `Policy` trait and deterministic posture-based selection; `Orchestrator` plans with explicit provider discovery, availability checks, declared executable operations, and rejection reasons | Multi-step orchestration planning, operation execution by the engine, peer negotiation |
-| Opaque, redacted, zeroizing ML-KEM-768 key and shared-secret types; public-key/ciphertext validation; NIST ACVP conformance vectors | Key custody, key storage/serialization, rotation automation, direct `pqc-core` cryptographic types |
+| Opaque, non-`Clone`, redacted, zeroizing ML-KEM-768 and ML-DSA-65 key/shared-secret types; public-key/ciphertext/signature validation; NIST ACVP conformance vectors | Key custody, key storage/serialization, production signing-key import/export, rotation automation, direct `pqc-core` cryptographic types |
 | Metadata-only key records, lifecycle statuses, and an in-memory reference store | Key versions/lineage, durable storage, secret storage |
 | Deterministic clock-free `pqc-time` windows, epochs, schedules, grace periods, and fail-closed missing-time/drift/rollback validation | Lifecycle cryptoperiods, session/key deadline consumers, authenticated time, cross-node time agreement |
 | Deterministic simulation harness for static, temporal, and orchestration-pipeline scenarios with structured traces | Lifecycle, session, recovery, and expanded adversarial scenario suites |
@@ -72,10 +77,10 @@ designed in the roadmap and backlog, not built.
 
 Algorithm names such as `x25519` or `aes-256-gcm` appear only as identifier
 examples in tests, examples, and documentation unless an adapter exists.
-`ml-kem-768` has a pinned provider adapter in `pqc-pqc::ml_kem`, but passing
-vectors and tests are functional conformance evidence only, not an audit or
-assurance claim. Supporting post-quantum algorithms is **not** a claim of
-quantum resistance.
+`ml-kem-768` and `ml-dsa-65` have pinned provider adapters in
+`pqc-pqc::ml_kem` and `pqc-pqc::ml_dsa`, but passing vectors and tests are
+functional conformance evidence only, not an audit or assurance claim.
+Supporting post-quantum algorithms is **not** a claim of quantum resistance.
 
 ## Capability status
 
@@ -84,7 +89,7 @@ quantum resistance.
 | Adaptive orchestration | Single-family policy selection; deterministic single-request orchestration pipeline producing metadata-only `ExecutionPlan`s or explicit rejection reasons (`pqc-engine`), with declared executable operations derived only from the selected available provider | Multi-step orchestration plans spanning policy, context, time, state, lifecycle, and session intent; operation execution and plan binding; peer negotiation |
 | State and key evolution | `KeyRecord`, `KeyStatus`, state machine, `StateStore`, in-memory reference store | Versions/lineage, rotation/retirement/revocation/compromise workflows, durable backends, separate custody boundary |
 | Temporal coordination | `pqc-time` windows, epochs, schedules, grace periods, and fail-closed clock validation; `TemporalPolicy` / `select_algorithm_at` in `pqc-engine`; temporal simulation traces in `pqc-sim` (ADR-0008, ADR-0010) | Lifecycle cryptoperiods, session/key deadlines, authenticated time, cross-node assumptions |
-| Classical and post-quantum integration | Catalog metadata accepts `Classical`, `PostQuantum`, and `Hybrid` classes; generic provider operation-capability declarations; pinned RustCrypto ML-KEM-768 adapter with key generation, encapsulation-key import/export, encapsulation, decapsulation, validation, and NIST ACVP conformance tests | Evaluated provider adapters for classical symmetric/asymmetric, KDF, signatures, and other PQC operations; approved hybrid constructions; protocol integration |
+| Classical and post-quantum integration | Catalog metadata accepts `Classical`, `PostQuantum`, and `Hybrid` classes; generic provider operation-capability declarations; pinned RustCrypto ML-KEM-768 adapter with key generation, encapsulation-key import/export, encapsulation, decapsulation, validation, and NIST ACVP conformance tests; pinned RustCrypto ML-DSA-65 adapter with signing-key generation, verifying-key import/export, pure external randomized signing, verification, validation, and NIST ACVP conformance tests | Evaluated provider adapters for classical symmetric/asymmetric, KDF, and other PQC operations; pre-hash/external-mu signature modes if designed; approved hybrid constructions; protocol integration |
 | Algorithm agility and policy | Explicit postures (including `HybridPreferred` over declared metadata), deterministic ranking, `Active`-only selection, availability/capability/category checks, explicit rejection reasons, no silent fallback | Versioned policy inputs, validation, migration/deprecation planning, authoring guidance |
 | Session lifecycle and recovery | None | Session state machine, recovery planning, operator/caller-supplied compromise signals, containment and re-establishment workflows |
 | Simulation, benchmarking, adversarial evaluation | Deterministic, offline selection, temporal, and orchestration-pipeline simulator (`pqc-sim`) with structured traces and fixtures (`pqc-testkit`) | Lifecycle/session/recovery what-if simulation, reproducible benchmarking (`pqc-bench` candidate), adversarial evaluation corpus, independent review |
@@ -124,11 +129,11 @@ flowchart TD
 | Crate | Responsibility today | Dependencies |
 | --- | --- | --- |
 | [`pqc-core`](crates/pqc-core/README.md) | Dependency-free domain vocabulary: algorithm IDs/classes/families, metadata, security context, policy postures, cryptographic requests, errors; future home of additive session and evolution vocabulary | **none** |
-| [`pqc-pqc`](crates/pqc-pqc/README.md) | Current provider boundary and catalog for all algorithm classes, with explicit availability, operation-capability declarations, and the pinned ML-KEM-768 adapter (`pqc-pqc::ml_kem`); name is historical — a provider-neutral rename/split remains proposed | `pqc-core`, pinned `ml-kem = 0.3.3`, `zeroize = 1.9.2` |
+| [`pqc-pqc`](crates/pqc-pqc/README.md) | Current provider boundary and catalog for all algorithm classes, with explicit availability, operation-capability declarations, the pinned ML-KEM-768 adapter (`pqc-pqc::ml_kem`), and the pinned ML-DSA-65 adapter (`pqc-pqc::ml_dsa`); name is historical — a provider-neutral rename/split remains proposed | `pqc-core`, pinned `ml-kem = 0.3.3`, `ml-dsa = 0.1.3`, `zeroize = 1.9.2` |
 | [`pqc-state`](crates/pqc-state/README.md) | Metadata-only key records, lifecycle rules, state store contract, in-memory reference store; never secrets | `pqc-core` |
 | [`pqc-time`](crates/pqc-time/README.md) | Deterministic, clock-free temporal coordination: explicit timestamps, windows, epochs, schedules, grace periods, fail-closed validation | `pqc-core` |
 | [`pqc-engine`](crates/pqc-engine/README.md) | Policy evaluation, temporal policy evaluation, deterministic selection, and the deterministic single-request orchestration pipeline with plans, declared executable operations, availability rejection, and rejection reasons; contains no algorithm-specific code | `pqc-core`, `pqc-pqc`, `pqc-state`, `pqc-time` |
-| [`pqc-sdk`](crates/pqc-sdk/README.md) | Public facade and common prelude for workspace types (including the ML-KEM-768 adapter and capability vocabulary); no added logic | core, pqc, state, time, engine |
+| [`pqc-sdk`](crates/pqc-sdk/README.md) | Public facade and common prelude for workspace types (including the ML-KEM-768 and ML-DSA-65 adapters and capability vocabulary); no added logic | core, pqc, state, time, engine |
 | [`pqc-sim`](crates/pqc-sim/README.md) | Deterministic, offline static, temporal, and orchestration-pipeline scenario runner with structured traces; expands toward lifecycle, session, recovery, and adversarial what-if scenarios | `pqc-core`, `pqc-pqc`, `pqc-time`, `pqc-engine` |
 | [`pqc-testkit`](crates/pqc-testkit/README.md) | Test provider and descriptor fixtures; test/example use only | `pqc-core`, `pqc-pqc` |
 
@@ -179,8 +184,10 @@ a security proof, or a negotiation strategy.
    hybrid combiners, KDFs, or random number generators. All cryptographic
    operations are delegated to maintained, established libraries behind
    reviewed adapters. The current ML-KEM-768 adapter delegates to pinned
-   `ml-kem = 0.3.3` ([ADR-0003](docs/adr/0003-no-custom-cryptography.md),
-   [ADR-0012](docs/adr/0012-ml-kem-provider-integration.md)).
+   `ml-kem = 0.3.3` and the ML-DSA-65 adapter delegates to pinned
+   `ml-dsa = 0.1.3` ([ADR-0003](docs/adr/0003-no-custom-cryptography.md),
+   [ADR-0012](docs/adr/0012-ml-kem-provider-integration.md),
+   [ADR-0014](docs/adr/0014-ml-dsa-provider-integration.md)).
 2. **No invented guarantees, no quantum-resistance claims.** The project
    documents what is implemented and what is not. Metadata, tests, simulations,
    benchmarks, and policy decisions are not security assurances. Declared NIST
@@ -203,20 +210,25 @@ a security proof, or a negotiation strategy.
    ([ADR-0006](docs/adr/0006-state-crate-is-metadata-only.md)).
 7. **Memory safety by default.** `unsafe_code` is forbidden across the
    workspace.
-8. **Review before protocol and broader execution.** The direct ML-KEM-768
-   adapter is implemented under [ADR-0012](docs/adr/0012-ml-kem-provider-integration.md);
-   no protocol, session engine, key custody, or orchestration execution path is
-   implemented before design review, provider evaluation, test vectors, and
-   accepted ADRs ([ADR-0004](docs/adr/0004-defer-protocol-implementation.md)).
-   Planning layers still report declarations only and perform no cryptographic
+8. **Review before protocol and broader execution.** The direct ML-KEM-768 and
+   ML-DSA-65 adapters are implemented under
+   [ADR-0012](docs/adr/0012-ml-kem-provider-integration.md) and
+   [ADR-0014](docs/adr/0014-ml-dsa-provider-integration.md); no protocol,
+   session engine, key custody, peer authentication, or orchestration execution
+   path is implemented before design review, provider evaluation, test vectors,
+   and accepted ADRs
+   ([ADR-0004](docs/adr/0004-defer-protocol-implementation.md)). Planning
+   layers still report declarations only and perform no cryptographic
    operation.
 9. **Boring, visible supply chain.** Third-party dependencies are confined to
-   `pqc-pqc` and pinned in `Cargo.lock` (`ml-kem = 0.3.3`, `zeroize = 1.9.2`,
-   and their transitive crates). Dependencies must be justified by ADR, locked,
-   and checked by the `cargo-deny` policy. A local supply-chain check found and
-   resolved a transitive constant-time utility advisory (`ctutils`), which is
-   why the workspace MSRV is Rust 1.87
+   `pqc-pqc` and pinned in `Cargo.lock` (`ml-kem = 0.3.3`, `ml-dsa = 0.1.3`,
+   `zeroize = 1.9.2`, and their transitive crates). Dependencies must be
+   justified by ADR, locked, and checked by the `cargo-deny` policy. A local
+   supply-chain check found and resolved a transitive constant-time utility
+   advisory (`ctutils`), which is why the workspace MSRV is Rust 1.87
    ([ADR-0013](docs/adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md)).
+   The ML-DSA integration did not change the MSRV
+   ([ADR-0014](docs/adr/0014-ml-dsa-provider-integration.md)).
 
 The threat model and enforceable invariants are in
 [docs/threat-model.md](docs/threat-model.md) and
@@ -260,14 +272,18 @@ cargo run -p pqc-sdk --example orchestration_simulation --locked
 
 # Run the ML-KEM-768 provider adapter and capability-distinction example
 cargo run -p pqc-sdk --example ml_kem_provider --locked
+
+# Run the ML-DSA-65 signature provider adapter example
+cargo run -p pqc-sdk --example ml_dsa_provider --locked
 ```
 
 The metadata-selection, temporal, and orchestration examples use `pqc-testkit`
 fixtures and print metadata plans, explicit rejection reasons, and structured
 traces only; they perform no cryptographic operations. The `ml_kem_provider`
-example invokes the real ML-KEM-768 adapter directly to demonstrate a round
-trip and unavailable-provider failure, but does not print shared secrets and
-does not implement a protocol, peer authentication, or session handling.
+and `ml_dsa_provider` examples invoke the real adapters directly to demonstrate
+round trips and unavailable-provider failures, but do not print secret keys or
+shared secrets and do not implement a protocol, peer authentication, or session
+handling.
 
 ## Repository layout
 
@@ -314,7 +330,7 @@ does not implement a protocol, peer authentication, or session handling.
 | [References](docs/references.md) | Standards, research, and candidate implementation ecosystems across classical and post-quantum cryptography |
 | [Roadmap](docs/roadmap.md) | Phase-level direction, capability coverage, and exit criteria |
 | [Product backlog](docs/product-backlog.md) | Phased work items with explicit acceptance criteria, including proposed components |
-| [Architecture decisions](docs/adr/README.md) | Accepted decisions, including the scope reassessment (ADR-0007 to ADR-0009), deterministic temporal coordination (ADR-0010), the deterministic orchestration pipeline (ADR-0011), the vetted ML-KEM-768 provider integration and operation-capability model (ADR-0012), and the Rust 1.87 MSRV decision for security-patched dependencies (ADR-0013) |
+| [Architecture decisions](docs/adr/README.md) | Accepted decisions, including the scope reassessment (ADR-0007 to ADR-0009), deterministic temporal coordination (ADR-0010), the deterministic orchestration pipeline (ADR-0011), the vetted ML-KEM-768 provider integration and operation-capability model (ADR-0012), the Rust 1.87 MSRV decision for security-patched dependencies (ADR-0013), and the vetted ML-DSA-65 provider integration and signature operation vocabulary (ADR-0014) |
 
 ## Roadmap summary
 
@@ -328,13 +344,17 @@ does not implement a protocol, peer authentication, or session handling.
   Sprint 2 cross-phase ML-KEM-768 provider slice (pinned `ml-kem = 0.3.3`
   adapter, generic operation-capability declarations, declared executable
   operations in plans/selections, unavailable-provider rejection, NIST ACVP
-  conformance vectors, opaque zeroizing secret types, and examples). Hosted CI
-  run pending.
+  conformance vectors, opaque zeroizing secret types, and examples), plus the
+  Sprint 3 cross-phase ML-DSA-65 signature slice (pinned `ml-dsa = 0.1.3`
+  adapter, four added signature operations, pure external randomized
+  signing/verification, NIST ACVP conformance vectors, opaque zeroizing signing
+  keys, and example). Hosted CI run pending.
 - **Phase 1 — Cryptographic substrate and provider-neutral integration:**
   evaluate classical and post-quantum libraries, decide the provider boundary and
   naming, define operation requirements and catalog metadata. The ML-KEM-768
-  evaluation and adapter are recorded in ADR-0012; broad classical/PQC
-  evaluation and provider-boundary decisions remain planned.
+  and ML-DSA-65 evaluations and adapters are recorded in ADR-0012 and
+  ADR-0014; broad classical/PQC evaluation and provider-boundary decisions
+  remain planned.
 - **Phase 2 — Adaptive orchestration, protocol, session, and temporal design:**
   independently reviewed designs for the first protocol, orchestration model,
   session lifecycle and recovery, temporal coordination, and key evolution; no

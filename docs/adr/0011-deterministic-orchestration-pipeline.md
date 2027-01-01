@@ -1,6 +1,7 @@
 # ADR-0011: Deterministic metadata-only orchestration pipeline
 
-- **Status:** Accepted (extended by [ADR-0012](0012-ml-kem-provider-integration.md))
+- **Status:** Accepted (extended by [ADR-0012](0012-ml-kem-provider-integration.md)
+  and [ADR-0014](0014-ml-dsa-provider-integration.md))
 - **Date:** 2026-12-30
 - **Deciders:** PQC maintainers (Sprint 1 orchestration pipeline slice)
 - **Related:** [ADR-0005](0005-deterministic-posture-based-selection.md),

@@ -94,9 +94,15 @@ fn sdk_exposes_real_ml_kem_provider_and_operation_capabilities() {
     assert_eq!(descriptor.provider_id(), "rustcrypto-ml-kem-768");
     assert_eq!(
         descriptor.operations_for(&MlKem768Provider::algorithm_id()),
-        ProviderOperations::all()
+        ProviderOperations::none()
+            .with(ProviderOperation::KeyGeneration)
+            .with(ProviderOperation::EncapsulationKeyImport)
+            .with(ProviderOperation::EncapsulationKeyExport)
+            .with(ProviderOperation::Encapsulation)
+            .with(ProviderOperation::Decapsulation)
     );
     assert!(ProviderOperations::all().contains(ProviderOperation::Encapsulation));
+    assert!(ProviderOperations::all().contains(ProviderOperation::Signing));
 
     let keypair = provider.generate_keypair().unwrap();
     let encapsulation = provider.encapsulate(keypair.encapsulation_key()).unwrap();
@@ -108,4 +114,34 @@ fn sdk_exposes_real_ml_kem_provider_and_operation_capabilities() {
         encapsulation.shared_secret().expose_secret()
     );
     assert_eq!(format!("{recovered:?}"), "MlKem768SharedSecret(<redacted>)");
+}
+
+#[test]
+fn sdk_exposes_real_ml_dsa_provider_and_signature_operations() {
+    let provider = MlDsa65Provider::new();
+    let descriptor = provider.provider_descriptor();
+    assert_eq!(descriptor.provider_id(), "rustcrypto-ml-dsa-65");
+    let operations = descriptor.operations_for(&MlDsa65Provider::algorithm_id());
+    assert!(operations.contains(ProviderOperation::Signing));
+    assert!(operations.contains(ProviderOperation::Verification));
+    assert!(operations.contains(ProviderOperation::VerifyingKeyImport));
+    assert!(operations.contains(ProviderOperation::VerifyingKeyExport));
+    assert!(operations.contains(ProviderOperation::KeyGeneration));
+    assert!(!operations.contains(ProviderOperation::Encapsulation));
+
+    let keypair = provider.generate_keypair().unwrap();
+    let exported = provider
+        .export_verifying_key(keypair.verifying_key())
+        .unwrap();
+    let imported = provider.import_verifying_key(&exported).unwrap();
+    let signature = provider
+        .sign(keypair.signing_key(), b"message", b"context")
+        .unwrap();
+    provider
+        .verify(&imported, b"message", b"context", &signature)
+        .unwrap();
+    assert_eq!(
+        format!("{:?}", keypair.signing_key()),
+        "MlDsa65SigningKey(<redacted>)"
+    );
 }

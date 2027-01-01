@@ -7,6 +7,15 @@ use pqc_pqc::ml_kem::{
 };
 use pqc_pqc::{Provider, ProviderAvailability, ProviderOperation, ProviderOperations};
 
+fn kem_operations() -> ProviderOperations {
+    ProviderOperations::none()
+        .with(ProviderOperation::KeyGeneration)
+        .with(ProviderOperation::EncapsulationKeyImport)
+        .with(ProviderOperation::EncapsulationKeyExport)
+        .with(ProviderOperation::Encapsulation)
+        .with(ProviderOperation::Decapsulation)
+}
+
 #[test]
 fn provider_declares_metadata_and_all_kem_operations() {
     let provider = MlKem768Provider::new();
@@ -24,10 +33,7 @@ fn provider_declares_metadata_and_all_kem_operations() {
     assert_eq!(algorithm.category(), Some(SecurityCategory::Category3));
     assert_eq!(algorithm.status(), AlgorithmStatus::Active);
     assert_eq!(descriptor.operation_capabilities().len(), 1);
-    assert_eq!(
-        descriptor.operations_for(algorithm.id()),
-        ProviderOperations::all()
-    );
+    assert_eq!(descriptor.operations_for(algorithm.id()), kem_operations());
 
     let unavailable = MlKem768Provider::unavailable().provider_descriptor();
     assert_eq!(
@@ -36,7 +42,7 @@ fn provider_declares_metadata_and_all_kem_operations() {
     );
     assert_eq!(
         unavailable.operations_for(algorithm.id()),
-        ProviderOperations::all(),
+        kem_operations(),
         "declared capabilities remain visible even when the provider is unavailable"
     );
     assert_eq!(
@@ -256,7 +262,7 @@ fn operation_set_preserves_declaration_order_and_membership() {
     );
     assert_eq!(
         all.to_string(),
-        "key-generation, encapsulation-key-import, encapsulation-key-export, encapsulation, decapsulation"
+        "key-generation, encapsulation-key-import, encapsulation-key-export, encapsulation, decapsulation, verifying-key-import, verifying-key-export, signing, verification"
     );
     assert_eq!(
         ProviderOperations::from_operation(ProviderOperation::Encapsulation)

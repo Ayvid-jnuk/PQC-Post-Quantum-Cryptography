@@ -43,16 +43,28 @@ pub enum ProviderOperation {
     Encapsulation,
     /// Decapsulate a ciphertext with a private key to recover a shared secret.
     Decapsulation,
+    /// Validate and import a serialized verifying (public) key.
+    VerifyingKeyImport,
+    /// Export a validated verifying (public) key.
+    VerifyingKeyExport,
+    /// Produce a signature over a message with a signing (private) key.
+    Signing,
+    /// Verify a signature over a message with a verifying (public) key.
+    Verification,
 }
 
 impl ProviderOperation {
     /// Every operation in deterministic declaration order.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 9] = [
         Self::KeyGeneration,
         Self::EncapsulationKeyImport,
         Self::EncapsulationKeyExport,
         Self::Encapsulation,
         Self::Decapsulation,
+        Self::VerifyingKeyImport,
+        Self::VerifyingKeyExport,
+        Self::Signing,
+        Self::Verification,
     ];
 
     /// Returns the stable lowercase hyphenated label for this operation.
@@ -63,16 +75,24 @@ impl ProviderOperation {
             Self::EncapsulationKeyExport => "encapsulation-key-export",
             Self::Encapsulation => "encapsulation",
             Self::Decapsulation => "decapsulation",
+            Self::VerifyingKeyImport => "verifying-key-import",
+            Self::VerifyingKeyExport => "verifying-key-export",
+            Self::Signing => "signing",
+            Self::Verification => "verification",
         }
     }
 
-    const fn bit(self) -> u8 {
+    const fn bit(self) -> u16 {
         match self {
-            Self::KeyGeneration => 0b0000_0001,
-            Self::EncapsulationKeyImport => 0b0000_0010,
-            Self::EncapsulationKeyExport => 0b0000_0100,
-            Self::Encapsulation => 0b0000_1000,
-            Self::Decapsulation => 0b0001_0000,
+            Self::KeyGeneration => 0b0_0000_0001,
+            Self::EncapsulationKeyImport => 0b0_0000_0010,
+            Self::EncapsulationKeyExport => 0b0_0000_0100,
+            Self::Encapsulation => 0b0_0000_1000,
+            Self::Decapsulation => 0b0_0001_0000,
+            Self::VerifyingKeyImport => 0b0_0010_0000,
+            Self::VerifyingKeyExport => 0b0_0100_0000,
+            Self::Signing => 0b0_1000_0000,
+            Self::Verification => 0b1_0000_0000,
         }
     }
 }
@@ -88,7 +108,7 @@ impl fmt::Display for ProviderOperation {
 /// Operation sets are declared metadata. An empty set means the adapter
 /// declares no executable operations for the associated algorithm.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub struct ProviderOperations(u8);
+pub struct ProviderOperations(u16);
 
 impl ProviderOperations {
     /// The empty operation set.

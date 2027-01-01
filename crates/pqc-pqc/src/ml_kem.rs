@@ -21,7 +21,7 @@ use pqc_core::{
 };
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-use crate::{Provider, ProviderAvailability, ProviderOperations};
+use crate::{Provider, ProviderAvailability, ProviderOperation, ProviderOperations};
 
 /// Stable algorithm identifier declared by this adapter.
 pub const ALGORITHM_ID: &str = "ml-kem-768";
@@ -337,9 +337,16 @@ impl fmt::Debug for MlKem768Encapsulation {
 
 impl ZeroizeOnDrop for MlKem768Encapsulation {}
 
+const KEM_OPERATIONS: ProviderOperations = ProviderOperations::none()
+    .with(ProviderOperation::KeyGeneration)
+    .with(ProviderOperation::EncapsulationKeyImport)
+    .with(ProviderOperation::EncapsulationKeyExport)
+    .with(ProviderOperation::Encapsulation)
+    .with(ProviderOperation::Decapsulation);
+
 /// Vetted ML-KEM-768 provider adapter.
 ///
-/// The adapter declares all ML-KEM-768 operations for algorithm
+/// The adapter declares all five ML-KEM-768 operations for algorithm
 /// [`ALGORITHM_ID`] and delegates primitive execution to `ml-kem = 0.3.3`.
 /// Availability is explicit; an unavailable adapter retains its declarations
 /// but fails every operation closed with [`MlKem768Error::ProviderUnavailable`].
@@ -538,7 +545,7 @@ impl Provider for MlKem768Provider {
 
     fn operation_capabilities(&self, algorithm: &AlgorithmId) -> ProviderOperations {
         if algorithm.as_str() == ALGORITHM_ID {
-            ProviderOperations::all()
+            KEM_OPERATIONS
         } else {
             ProviderOperations::none()
         }

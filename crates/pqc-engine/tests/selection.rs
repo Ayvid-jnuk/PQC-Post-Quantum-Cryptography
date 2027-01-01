@@ -5,6 +5,7 @@ use pqc_core::{
     PolicyPosture, RetentionHorizon, SecurityCategory, SecurityContext,
 };
 use pqc_engine::{Engine, EngineError, Policy};
+use pqc_pqc::ml_dsa::MlDsa65Provider;
 use pqc_pqc::ml_kem::MlKem768Provider;
 use pqc_pqc::{Provider, ProviderOperation, ProviderOperations};
 use pqc_state::{KeyId, KeyRecord, MemoryStateStore, StateStore};
@@ -375,9 +376,60 @@ fn real_provider_selection_exposes_declared_operations() {
         )
         .unwrap();
     assert_eq!(selection.algorithm().id().as_str(), "ml-kem-768");
-    assert_eq!(selection.executable_operations(), ProviderOperations::all());
+    assert_eq!(
+        selection.executable_operations(),
+        ProviderOperations::none()
+            .with(ProviderOperation::KeyGeneration)
+            .with(ProviderOperation::EncapsulationKeyImport)
+            .with(ProviderOperation::EncapsulationKeyExport)
+            .with(ProviderOperation::Encapsulation)
+            .with(ProviderOperation::Decapsulation)
+    );
     assert!(
         selection
+            .executable_operations()
+            .contains(ProviderOperation::Encapsulation)
+    );
+    assert!(
+        !selection
+            .executable_operations()
+            .contains(ProviderOperation::Signing)
+    );
+}
+
+#[test]
+fn real_ml_dsa_provider_selection_exposes_signature_operations() {
+    let engine = Engine::new(MlDsa65Provider::new(), MemoryStateStore::new());
+    let selection = engine
+        .select_algorithm(
+            AlgorithmFamily::Signature,
+            &LONG_LIVED,
+            &constant(PolicyPosture::PostQuantumRequired),
+        )
+        .unwrap();
+    assert_eq!(selection.algorithm().id().as_str(), "ml-dsa-65");
+    assert!(
+        selection
+            .executable_operations()
+            .contains(ProviderOperation::Signing)
+    );
+    assert!(
+        selection
+            .executable_operations()
+            .contains(ProviderOperation::Verification)
+    );
+    assert!(
+        selection
+            .executable_operations()
+            .contains(ProviderOperation::VerifyingKeyImport)
+    );
+    assert!(
+        selection
+            .executable_operations()
+            .contains(ProviderOperation::VerifyingKeyExport)
+    );
+    assert!(
+        !selection
             .executable_operations()
             .contains(ProviderOperation::Encapsulation)
     );

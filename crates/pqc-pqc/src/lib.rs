@@ -12,8 +12,10 @@
 //! PQC does not implement cryptographic primitives. Cryptographic operations
 //! are delegated to maintained, established libraries behind this adapter
 //! boundary (or a provider-neutral successor accepted by ADR), subject to the
-//! dependency policy in `docs/adr/0003-no-custom-cryptography.md` and the
-//! ML-KEM provider decision in `docs/adr/0012-ml-kem-provider-integration.md`.
+//! dependency policy in `docs/adr/0003-no-custom-cryptography.md`, the
+//! ML-KEM provider decision in
+//! `docs/adr/0012-ml-kem-provider-integration.md`, and the ML-DSA provider
+//! decision in `docs/adr/0014-ml-dsa-provider-integration.md`.
 //!
 //! ## Current scope
 //!
@@ -21,10 +23,12 @@
 //! availability, and declared per-algorithm operation capabilities. The
 //! [`ml_kem`] module adds a vetted ML-KEM-768 adapter backed by `RustCrypto`
 //! `ml-kem`, including key-pair generation, public-key import/export,
-//! encapsulation, ciphertext validation, decapsulation, and typed errors.
-//! Key operation details remain isolated to the adapter; this crate contains
-//! no protocol logic, session management, or custom cryptographic
-//! constructions.
+//! encapsulation, ciphertext validation, decapsulation, and typed errors. The
+//! [`ml_dsa`] module adds a vetted ML-DSA-65 adapter backed by `RustCrypto`
+//! `ml-dsa`, including signing-key generation, verifying-key import/export,
+//! pure external signing and verification, and typed errors. Key operation
+//! details remain isolated to their adapters; this crate contains no protocol
+//! logic, session management, or custom cryptographic constructions.
 //!
 //! ## Status
 //!
@@ -32,6 +36,7 @@
 //! makes no claim of quantum resistance or security beyond the underlying
 //! provider library.
 
+pub mod ml_dsa;
 pub mod ml_kem;
 mod provider;
 

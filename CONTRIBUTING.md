@@ -62,9 +62,10 @@ Prerequisites:
 - `git`.
 
 Third-party dependencies are currently confined to `pqc-pqc`: pinned
-`ml-kem = 0.3.3` and `zeroize = 1.9.2` plus transitive crates in `Cargo.lock`.
-The first build fetches those crates; builds are offline only after they are
-cached.
+`ml-kem = 0.3.3`, `ml-dsa = 0.1.3`, and `zeroize = 1.9.2` plus transitive
+crates in `Cargo.lock`. The first build fetches those crates; builds are
+offline only after they are cached. The ML-DSA integration did not change the
+Rust 1.87 MSRV.
 
 Run the full local checks before opening a pull request:
 
@@ -82,6 +83,7 @@ cargo run -p pqc-sdk --example temporal_orchestration --locked
 cargo run -p pqc-sdk --example orchestration_pipeline --locked
 cargo run -p pqc-sdk --example orchestration_simulation --locked
 cargo run -p pqc-sdk --example ml_kem_provider --locked
+cargo run -p pqc-sdk --example ml_dsa_provider --locked
 ```
 
 If `cargo-deny` is installed, also run:
@@ -133,11 +135,13 @@ operating systems, and `cargo-deny`. See
 
 ## Dependencies
 
-Third-party dependencies are currently limited to pinned `ml-kem = 0.3.3` and
-`zeroize = 1.9.2` (plus transitive crates locked in `Cargo.lock`, including
-the security-patched `ctutils = 0.4.9`), declared only by `pqc-pqc` under
-[ADR-0012](docs/adr/0012-ml-kem-provider-integration.md) and
-[ADR-0013](docs/adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md).
+Third-party dependencies are currently limited to pinned `ml-kem = 0.3.3`,
+`ml-dsa = 0.1.3`, and `zeroize = 1.9.2` (plus transitive crates locked in
+`Cargo.lock`, including the security-patched `ctutils = 0.4.9`), declared only
+by `pqc-pqc` under
+[ADR-0012](docs/adr/0012-ml-kem-provider-integration.md),
+[ADR-0013](docs/adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md), and
+[ADR-0014](docs/adr/0014-ml-dsa-provider-integration.md).
 If you believe another dependency is necessary:
 
 1. Open a discussion first. Explain what cannot be done safely without it.

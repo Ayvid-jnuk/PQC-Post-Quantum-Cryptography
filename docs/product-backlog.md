@@ -2,7 +2,7 @@
 
 - **Status:** backlog for the pre-alpha engineering foundation, Sprint slices,
   and broader adaptive-orchestration scope
-- **Last updated:** 2026-12-31
+- **Last updated:** 2027-01-01
 - **Related:** [roadmap.md](roadmap.md),
   [architecture.md](architecture.md),
   [security-invariants.md](security-invariants.md),
@@ -12,7 +12,8 @@
   [ADR-0010](adr/0010-deterministic-temporal-coordination-crate.md),
   [ADR-0011](adr/0011-deterministic-orchestration-pipeline.md),
   [ADR-0012](adr/0012-ml-kem-provider-integration.md),
-  [ADR-0013](adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md)
+  [ADR-0013](adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md),
+  [ADR-0014](adr/0014-ml-dsa-provider-integration.md)
 
 ## How to read this backlog
 
@@ -26,10 +27,10 @@ each capability is worked.
 
 | Capability | Phase 0 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Adaptive orchestration | PB-005, PB-006, PB-007, PB-017 | PB-104 | PB-207, PB-211 | PB-307, PB-309 | PB-408 | PB-501 | PB-601, PB-608 |
+| Adaptive orchestration | PB-005, PB-006, PB-007, PB-017, PB-018 | PB-104 | PB-207, PB-211 | PB-307, PB-309 | PB-408 | PB-501 | PB-601, PB-608 |
 | State and key evolution | PB-004 | — | PB-210, PB-211 | — | PB-401, PB-402, PB-405, PB-407, PB-409 | PB-508 | PB-601, PB-608 |
 | Temporal coordination | PB-004, PB-010, PB-015 | — | PB-209, PB-211 | — | PB-406 | PB-501, PB-503, PB-506 | PB-601, PB-608 |
-| Classical + PQC integration | PB-002, PB-003, PB-017 | PB-101, PB-102, PB-103, PB-104, PB-105, PB-106 | PB-203 | PB-301, PB-302, PB-303, PB-304, PB-308 | — | PB-505, PB-508 | PB-601, PB-602 |
+| Classical + PQC integration | PB-002, PB-003, PB-017, PB-018 | PB-101, PB-102, PB-103, PB-104, PB-105, PB-106 | PB-203 | PB-301, PB-302, PB-303, PB-304, PB-308 | — | PB-505, PB-508 | PB-601, PB-602 |
 | Agility and security policy | PB-002, PB-005 | PB-106, PB-107 | PB-206, PB-211 | PB-309 | — | PB-501, PB-505, PB-508 | PB-609 |
 | Session lifecycle and recovery | — | — | PB-208, PB-211 | PB-305 | PB-403, PB-405, PB-408 | PB-506, PB-507, PB-509 | PB-601, PB-608 |
 | Simulation, benchmarking, adversarial evaluation | PB-007, PB-008 | PB-107 | PB-204 | PB-303, PB-304 | PB-402 | PB-503 | PB-601 to PB-609 |
@@ -44,6 +45,9 @@ each capability is worked.
 - **Done (Sprint 2):** implemented, tested, and documented in the explicitly
   scoped cross-phase Sprint 2 slice: vetted ML-KEM-768 provider adapter and
   declared operation capabilities (PB-017).
+- **Done (Sprint 3):** implemented, tested, and documented in the explicitly
+  scoped cross-phase Sprint 3 slice: vetted ML-DSA-65 signature provider
+  adapter and signature operation capabilities (PB-018).
 - **In progress:** partially implemented with remaining criteria recorded.
 - **Blocked:** cannot proceed in the current environment; reason recorded.
 - **Planned:** not started.
@@ -399,6 +403,62 @@ proposed crate ([ADR-0012](adr/0012-ml-kem-provider-integration.md)).
 
 ---
 
+## Cross-phase sprint slice — Sprint 3: Vetted ML-DSA-65 provider integration
+
+This explicitly scoped slice was requested ahead of the nominal Phase 1/3
+provider gates to integrate one real, vetted FIPS 204 ML-DSA implementation and
+extend provider capability discovery for signature operations. It adds only a
+pinned provider dependency behind the existing provider boundary, signature
+operation vocabulary, a direct ML-DSA-65 adapter, SDK/example/docs updates,
+and tests/vectors. It adds no protocol, peer authentication, trust/identity
+binding, key custody, key storage/serialization, pre-hash/external-mu
+interface, hybrid combiner, KDF, session engine, or other proposed crate
+([ADR-0014](adr/0014-ml-dsa-provider-integration.md)).
+
+### PB-018 — Implement vetted ML-DSA-65 provider adapter and signature capabilities
+
+- **Status:** Done (Sprint 3) · **Priority:** P0 · **Depends on:** ADR-0003,
+  ADR-0014
+- **Acceptance criteria:**
+  - FIPS 204 provider candidates are evaluated for maintenance, security
+    advisories, license, MSRV, randomness handling, maturity, and FFI/`unsafe`
+    exposure in [ADR-0014](adr/0014-ml-dsa-provider-integration.md); pinned
+    `ml-dsa = 0.1.3` with features `alloc`, `getrandom`, and `zeroize` is
+    confined to `pqc-pqc`; no MSRV change is required; `pqc-core` remains
+    dependency-free and `pqc-engine` contains no ML-DSA-specific code.
+  - `ProviderOperation` appends `VerifyingKeyImport`, `VerifyingKeyExport`,
+    `Signing`, and `Verification` while preserving KEM operation names,
+    ordering, and labels; `ProviderOperations` holds the nine bits; ML-KEM
+    declares only its five KEM operations; metadata-only providers still
+    declare none.
+  - `pqc-pqc::ml_dsa` implements `MlDsa65Provider` with signing-key generation,
+    validated verifying-key import/export, pure external hedged signing with a
+    bounded context, validated signature import, verification, typed errors,
+    explicit availability with fail-closed `ProviderUnavailable`, and opaque
+    non-`Clone` redacted zeroizing signing-key/keypair types with no production
+    secret-key serialization API.
+  - Verifying-key length (1952), signature length/encoding (3309), and context
+    length (255) are validated; verification returns typed rejection;
+    randomness failures map to `RandomnessUnavailable`, distinct from
+    `SigningFailed`.
+  - Non-default `test-vectors` helpers provide deterministic seed/signing and
+    fixed-randomness inputs for known-answer tests with non-production
+    warnings; the ACVP expanded-key decoder is private test-only support.
+  - Official NIST ACVP ML-DSA-65 keygen, deterministic/randomized siggen, and
+    sigver fixtures are committed with recorded provenance and pass; tests cover
+    valid verification, modified message/context/key/signature rejection,
+    malformed public keys/signatures, unavailable-provider and randomness
+    failures, and secret redaction/lifecycle expectations.
+  - ADRs, threat model, security invariants, architecture, README, SECURITY,
+    CONTRIBUTING, roadmap, references, protocol design notes, and crate docs are
+    updated without production-readiness, audit, or quantum-resistance claims;
+    a runnable `ml_dsa_provider` SDK example is added.
+  - Formatting, Clippy, workspace tests (with and without features), doc tests,
+    rustdoc, examples, MSRV 1.87, dependency isolation, and `cargo-deny check`
+    pass locally; no push/deploy/publish is performed.
+
+---
+
 ## Phase 1 — Cryptographic substrate and provider-neutral integration
 
 **Phase gate:** accepted provider and naming ADR(s), recorded evaluation
@@ -408,12 +468,16 @@ quantum-resistance claims.
 
 ### PB-101 — Evaluate provider candidates across classical and post-quantum categories
 
-- **Status:** In progress (ML-KEM-only evaluation recorded in ADR-0012) · **Priority:** P0
+- **Status:** In progress (ML-KEM and ML-DSA evaluations recorded in ADR-0012 and ADR-0014) · **Priority:** P0
 - **Progress:** [ADR-0012](adr/0012-ml-kem-provider-integration.md) evaluates
   RustCrypto `ml-kem` releases, `libcrux-ml-kem`, and `pqcrypto` bindings for
-  the ML-KEM-768 Sprint 2 slice and records the pinned choice. Evaluation of
-  classical symmetric/asymmetric, KDF, signatures, other post-quantum
-  categories, and the complete coverage matrix remains pending.
+  the ML-KEM-768 Sprint 2 slice, and
+  [ADR-0014](adr/0014-ml-dsa-provider-integration.md) evaluates
+  RustCrypto `ml-dsa`, `libcrux-ml-dsa`, PQClean/legacy bindings, and the
+  custom-implementation alternative for the ML-DSA-65 Sprint 3 slice, recording
+  the pinned choices. Evaluation of classical symmetric/asymmetric, KDF, other
+  post-quantum categories/parameter sets, and the complete coverage matrix
+  remains pending.
 - **Acceptance criteria:**
   - Candidate ecosystems listed in [references.md](references.md) and any
     proposed additions are evaluated against all checklist criteria with dated

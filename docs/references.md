@@ -2,7 +2,7 @@
 
 - **Status:** curated reading list for the pre-alpha foundation and broader
   adaptive-orchestration scope
-- **Last reviewed:** 2026-12-31
+- **Last reviewed:** 2027-01-01
 
 This list is a starting point for design and evaluation across classical
 cryptography, post-quantum cryptography, key management, temporal coordination,
@@ -60,8 +60,9 @@ derivation, and key management are equally in scope.
   Schemes* (LMS/HSS and XMSS), October 2020.
   <https://doi.org/10.6028/NIST.SP.800-208>
 - **NIST ACVP-Server** <https://github.com/usnistgov/ACVP-Server>
-  ACVP test-vector source used for the compact ML-KEM-768 fixtures. Exact
-  commit, source-file hashes, transformations, and NIST notice are recorded in
+  ACVP test-vector source used for the compact ML-KEM-768 and ML-DSA-65
+  fixtures. Exact commit, source-file hashes, transformations, and NIST notice
+  are recorded in
   [`crates/pqc-pqc/tests/vectors/PROVENANCE.md`](../crates/pqc-pqc/tests/vectors/PROVENANCE.md).
   Vector conformance is functional evidence for tested cases, not audit or
   production-readiness evidence.
@@ -135,9 +136,10 @@ a post-quantum or hybrid algorithm is not a claim of quantum resistance.
 ## Implementation ecosystems
 
 Third-party dependencies are currently confined to `pqc-pqc`: pinned
-`ml-kem = 0.3.3` and `zeroize = 1.9.2` (plus their locked transitive crates),
-adopted for the ML-KEM-768 adapter under
-[ADR-0012](adr/0012-ml-kem-provider-integration.md), with the transitive
+`ml-kem = 0.3.3`, `ml-dsa = 0.1.3`, and `zeroize = 1.9.2` (plus their locked
+transitive crates), adopted for the ML-KEM-768 and ML-DSA-65 adapters under
+[ADR-0012](adr/0012-ml-kem-provider-integration.md) and
+[ADR-0014](adr/0014-ml-dsa-provider-integration.md), with the transitive
 advisory-driven MSRV decision recorded in
 [ADR-0013](adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md). No other
 crate is adopted. The ecosystems below remain candidates for broader Phase 1 evaluation
@@ -156,10 +158,14 @@ post-quantum categories; inclusion in this list is not adoption or endorsement.
   <https://github.com/RustCrypto/elliptic-curves>, and KEMs
   <https://github.com/RustCrypto/KEMs>. Crates such as `aes-gcm`,
   `chacha20poly1305`, `sha2`, `hkdf`, `x25519-dalek`, `ed25519-dalek`,
-  `ml-dsa`, and `slh-dsa` remain candidates only. `ml-kem = 0.3.3` is adopted
-  only through the `pqc-pqc::ml_kem` adapter
-  ([ADR-0012](adr/0012-ml-kem-provider-integration.md)); crate READMEs and
-  audit status must be checked at each pinned version.
+  `ml-dsa`, and `slh-dsa` remain candidates for other parameter sets/modes or
+  future work only, except where adopted. `ml-kem = 0.3.3` is adopted only
+  through the `pqc-pqc::ml_kem` adapter
+  ([ADR-0012](adr/0012-ml-kem-provider-integration.md)), and
+  `ml-dsa = 0.1.3` is adopted only through the `pqc-pqc::ml_dsa` adapter for
+  ML-DSA-65 pure external operations
+  ([ADR-0014](adr/0014-ml-dsa-provider-integration.md)); crate READMEs,
+  advisory history, and audit status must be checked at each pinned version.
 - **libcrux** (Cryspen) <https://github.com/cryspen/libcrux>
   Rust implementations with formal-verification work; scope, assumptions, and
   audit status need review.
@@ -171,8 +177,9 @@ post-quantum categories; inclusion in this list is not adoption or endorsement.
   <https://crates.io/crates/getrandom>
   Common auxiliary crates for zeroization, constant-time helpers, and OS
   entropy. `zeroize = 1.9.2` is a direct dependency of `pqc-pqc` under
-  ADR-0012; the others are not adopted directly and none is a substitute for
-  provider evaluation or permission to implement custom cryptography.
+  ADR-0012/ADR-0014; the others are not adopted directly and none is a
+  substitute for provider evaluation or permission to implement custom
+  cryptography.
 
 ### C / bindings / alternative providers
 

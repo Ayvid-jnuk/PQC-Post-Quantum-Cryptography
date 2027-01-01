@@ -14,12 +14,13 @@ The current code contains metadata types, deterministic algorithm selection,
 a single-request orchestration pipeline with declared executable operations,
 explicit-input temporal coordination (`pqc-time`), a metadata-only key state
 model, test fixtures, deterministic static/temporal/orchestration simulation
-with structured traces, and a direct ML-KEM-768 provider adapter backed by
-pinned `ml-kem = 0.3.3`. PQC itself implements no cryptographic primitives,
+with structured traces, a direct ML-KEM-768 provider adapter backed by pinned
+`ml-kem = 0.3.3`, and a direct ML-DSA-65 signature provider adapter backed by
+pinned `ml-dsa = 0.1.3`. PQC itself implements no cryptographic primitives,
 orchestration execution, sessions, key custody, or encryption protocols, has
 not been independently audited, and must **not** be used to protect real data.
-Direct calls to the ML-KEM adapter involve transient secret keys and shared
-secrets and are pre-alpha only.
+Direct calls to the ML-KEM and ML-DSA adapters involve transient secret keys,
+shared secrets, or signing keys and are pre-alpha only.
 
 No security guarantee, quantum-resistance claim, certification, production
 support, or response-time commitment is offered. See
@@ -64,21 +65,30 @@ security boundaries, including:
 - **Memory safety or soundness:** any `unsafe` code in workspace crates
   (`unsafe` is forbidden), or dependencies with known soundness issues.
 - **Supply chain:** malicious or compromised dependencies (including the pinned
-  `ml-kem`, `zeroize`, and transitive crates), CI workflow injection, credential
-  exposure, or release integrity problems.
+  `ml-kem`, `ml-dsa`, `zeroize`, and transitive crates), CI workflow injection,
+  credential exposure, or release integrity problems.
 - **ML-KEM-768 provider adapter flaws:** accepting invalid encapsulation-key
   lengths or encodings, mishandling ciphertext lengths or FIPS 203 implicit
   rejection, returning the wrong validation error, failing to fail closed when
   a provider is unavailable or randomness fails, exposing or logging secret
   key/shared-secret material in `Debug`/errors, missing zeroization, or
   accidentally exposing secret-key serialization/import APIs.
+- **ML-DSA-65 provider adapter flaws:** accepting invalid verifying-key,
+  signature, or context lengths, accepting malformed FIPS 204 signature
+  encodings, mishandling verification rejection, failing to fail closed when a
+  provider is unavailable or randomness fails, exposing or logging signing-key
+  or randomness material in `Debug`/errors, missing zeroization, accidentally
+  exposing production secret-key serialization/import APIs, or exposing
+  deterministic/off-conformance signature modes outside the non-default test
+  feature.
 - **Provider capability and availability flaws:** planning an unavailable
   provider, reporting executable operations not declared by the selected
   available provider, allowing metadata-only fixtures to claim operations, or
   presenting capability declarations as verified runtime guarantees.
 - **Test-helper misuse:** enabling the non-default `test-vectors` feature in a
   production build, treating deterministic seed/fixed-randomness helpers as
-  production entropy, or exposing vector secrets in logs or reports.
+  production entropy, or exposing vector secrets in logs or reports
+  (including ML-DSA deterministic signing or fixed hedged-randomness helpers).
 - **Misleading security documentation:** claims of audit, certification,
   quantum resistance, or security guarantees that the code or evidence does
   not support; presenting NIST ACVP vector conformance as an audit or
@@ -149,3 +159,4 @@ destruction, service disruption, and testing of systems without permission.
 - [ADR-0008: Temporal coordination as public input](docs/adr/0008-temporal-coordination-as-public-input.md)
 - [ADR-0012: Vetted ML-KEM-768 provider integration](docs/adr/0012-ml-kem-provider-integration.md)
 - [ADR-0013: Raise MSRV to Rust 1.87 for security-patched ML-KEM dependencies](docs/adr/0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md)
+- [ADR-0014: Vetted ML-DSA-65 provider integration](docs/adr/0014-ml-dsa-provider-integration.md)

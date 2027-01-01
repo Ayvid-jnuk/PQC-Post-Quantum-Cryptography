@@ -21,6 +21,7 @@ just outcomes.
 | [0011](0011-deterministic-orchestration-pipeline.md) | Deterministic metadata-only orchestration pipeline | Accepted | 2026-12-30 |
 | [0012](0012-ml-kem-provider-integration.md) | Vetted ML-KEM-768 provider integration and declared operation capabilities | Accepted (MSRV amended by ADR-0013) | 2026-12-31 |
 | [0013](0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md) | Raise MSRV to Rust 1.87 for security-patched ML-KEM dependencies | Accepted | 2026-12-31 |
+| [0014](0014-ml-dsa-provider-integration.md) | Vetted ML-DSA-65 provider integration and signature operation capabilities | Accepted | 2027-01-01 |
 
 ## Format
 

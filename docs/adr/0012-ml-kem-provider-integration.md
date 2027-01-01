@@ -8,8 +8,15 @@
   [ADR-0005](0005-deterministic-posture-based-selection.md),
   [ADR-0007](0007-adaptive-cryptographic-orchestration-scope.md),
   [ADR-0011](0011-deterministic-orchestration-pipeline.md),
-  [ADR-0013](0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md)
+  [ADR-0013](0013-raise-msrv-to-1.87-for-ml-kem-dependencies.md),
+  [ADR-0014](0014-ml-dsa-provider-integration.md)
 
+> **Amendment (2027-01-01):** ADR-0014 extends the generic operation vocabulary
+> with four signature operations and widens `ProviderOperations` from `u8` to
+> `u16`. The ML-KEM-768 adapter now declares only its five KEM operations
+> (`KEM_OPERATIONS`) rather than the global all-operations set; its API,
+> behavior, pinned dependency, and validation scope are unchanged.
+>
 > **Amendment (2026-12-31):** After the dependency graph was locked, the
 > local `cargo-deny check` found `RUSTSEC-2026-0385` in transitive `ctutils`
 > 0.4.2. Fixed `ctutils` releases require Rust 1.87, so

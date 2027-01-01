@@ -1,8 +1,11 @@
-# ML-KEM-768 NIST ACVP Test Vector Provenance
+# NIST ACVP Test Vector Provenance
 
 These fixtures are compact, reformatted extracts of the official NIST ACVP
 `ML-KEM-keyGen-FIPS203` and `ML-KEM-encapDecap-FIPS203` internal projection
-vectors for the `ML-KEM-768` parameter set.
+vectors for the `ML-KEM-768` parameter set, and the
+`ML-DSA-keyGen-FIPS204`, `ML-DSA-sigGen-FIPS204`, and
+`ML-DSA-sigVer-FIPS204` internal projection vectors for the `ML-DSA-65`
+parameter set.
 
 ## Source
 
@@ -39,6 +42,44 @@ derived from the NIST data, not the original files.
 
 Column layouts are described by the `#` header lines at the top of each
 file. `testPassed` and `reason` retain the ACVP expected outcomes.
+
+## ML-DSA-65 fixtures
+
+- Source repository and commit: the same
+  <https://github.com/usnistgov/ACVP-Server> commit
+  `c719d09ba78c58c8a2083f0967c23fafb2e088bc` (2026-12-01).
+- `ML-DSA-keyGen-FIPS204.json` derived from
+  `gen-val/json-files/ML-DSA-keyGen-FIPS204/internalProjection.json`:
+  `d4f2771fcb883f8cb77503b6e10416b0e2d4f7c20f5cd4998fa387a3b8ac9c8c`
+  (882437 bytes).
+- `ML-DSA-sigGen-FIPS204.json` derived from
+  `gen-val/json-files/ML-DSA-sigGen-FIPS204/internalProjection.json`:
+  `ba88872cab864233a00a440bd8702fc6592ab28c46f556d608c82e36a6b0d3b6`
+  (8959562 bytes).
+- `ML-DSA-sigVer-FIPS204.json` derived from
+  `gen-val/json-files/ML-DSA-sigVer-FIPS204/internalProjection.json`:
+  `4854f7925098fab1a5d934ad9d18c7173588257fded326749977630d5fe9173a`
+  (4641144 bytes).
+- Retrieved: 2026-12-31.
+
+On 2026-12-31, the JSON files above were filtered to the `ML-DSA-65` pure
+external test groups and reformatted from JSON into tab-separated text. Only
+the fields below were retained; JSON structure, other parameter sets, and
+non-selected test groups were removed. Hex strings are unchanged. The
+resulting files are modified works derived from the NIST data, not the
+original files.
+
+| File | ACVP group | Rows | Bytes | SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `ml-dsa-65-keygen.tsv` | keyGen `tgId=2` (`AFT`) | 25 | 301026 | `28a2ff52ae2a5a580ed216119cdcff82f94bc1de07e21c7ffeb5a7de8490b508` |
+| `ml-dsa-65-siggen-deterministic.tsv` | sigGen `tgId=3` (`AFT`, deterministic, pure external) | 15 | 400537 | `90deac1b76aef375de469e94afc4a2e74785ed4e59e0d4b02f620744606f403b` |
+| `ml-dsa-65-siggen-randomized.tsv` | sigGen `tgId=15` (`AFT`, hedged/randomized, pure external) | 15 | 397081 | `a0132e7d97475ef9c6cba20840b801abf4e63b576b15f81b3f3ba4eb1f9fba2e` |
+| `ml-dsa-65-sigver.tsv` | sigVer `tgId=3` (`AFT`, pure external) | 15 | 286135 | `444394efa9aa2ed6e15ab0939b558cd6113329d344726d13fe8bbf297853cd78` |
+
+Column layouts are described by the `#` header lines at the top of each
+file. The keyGen `hex_sk` column is the expanded signing key (4032 bytes);
+deterministic and randomized sigGen use it only through a private test-only
+decoder. `testPassed` and `reason` retain the ACVP expected outcomes.
 
 ## Notice
 
